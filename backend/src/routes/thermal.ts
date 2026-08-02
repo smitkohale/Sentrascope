@@ -11,7 +11,7 @@ router.get("/thermal/fires", async (req, res) => {
   if (!mapKey) {
     res.status(503).json({
       error: "not_configured",
-      message: "NASA_FIRMS_MAP_KEY is not configured. Add it in Replit Secrets.",
+      message: "NASA_FIRMS_MAP_KEY is not configured. Add it to the server environment.",
     });
     return;
   }

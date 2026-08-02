@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm";
 import { signToken } from "../lib/jwt.js";
 import { sendVerificationEmail, sendPasswordResetEmail, getAppUrl } from "../lib/email.js";
 import { logger } from "../lib/logger.js";
+import { getDatabaseErrorMessage } from "../lib/database-errors.js";
 
 const router: IRouter = Router();
 
@@ -49,8 +50,15 @@ router.post("/signup", async (req, res) => {
       logger.info({ email: user.email }, "signup: verification email dispatched");
     } catch (emailErr) {
       logger.error({ err: emailErr, email: user.email, verifyUrl }, "signup: email send failed — link below");
+      res.status(202).json({
+        error: "email_failed",
+        emailDelivery: "failed",
+        message: "Account created, but the verification email could not be sent. Check your Brevo sender/API settings, then use Re-dispatch Link.",
+      });
+      return;
     }
 
+<<<<<<< HEAD
     const isDev = process.env.NODE_ENV !== "production";
     res.status(201).json({
       message: "Account created. Please check your email to verify your identity.",
@@ -60,6 +68,20 @@ router.post("/signup", async (req, res) => {
   } catch (err: any) {
     logger.error({ err }, "signup: failed");
     res.status(500).json({ error: "internal", message: err?.message || "Signup failed. Please try again." });
+=======
+    res.status(201).json({
+      emailDelivery: "sent",
+      message: "Account created. Please check your email to verify your identity.",
+    });
+  } catch (err) {
+    logger.error({ err }, "signup: failed");
+    const dbMessage = getDatabaseErrorMessage(err);
+    if (dbMessage) {
+      res.status(503).json({ error: "database_unavailable", message: dbMessage });
+      return;
+    }
+    res.status(500).json({ error: "internal", message: "Signup failed. Please try again." });
+>>>>>>> 0585605 (chore: cleanup repository)
   }
 });
 
@@ -89,6 +111,11 @@ router.post("/login", async (req, res) => {
     res.json({ message: "Success", token, user: { id: user.id, name: user.name, email: user.email } });
   } catch (err) {
     logger.error({ err }, "login: failed");
+    const dbMessage = getDatabaseErrorMessage(err);
+    if (dbMessage) {
+      res.status(503).json({ error: "database_unavailable", message: dbMessage });
+      return;
+    }
     res.status(500).json({ error: "internal", message: "Login failed. Please try again." });
   }
 });
@@ -130,6 +157,11 @@ router.get("/verify", async (req, res) => {
     res.json({ message: "verified", verified: true, token: jwtToken, user: { id: user.id, name: user.name, email: user.email } });
   } catch (err) {
     logger.error({ err }, "verify: failed");
+    const dbMessage = getDatabaseErrorMessage(err);
+    if (dbMessage) {
+      res.status(503).json({ error: "database_unavailable", message: dbMessage });
+      return;
+    }
     res.status(500).json({ error: "internal", message: "Verification failed. Please try again." });
   }
 });
@@ -161,6 +193,11 @@ router.post("/resend-verify", async (req, res) => {
       logger.info({ email: user.email }, "resend-verify: email dispatched");
     } catch (emailErr) {
       logger.error({ err: emailErr, email: user.email, verifyUrl }, "resend-verify: email send failed — link below");
+      res.status(502).json({
+        error: "email_failed",
+        message: "Verification email could not be sent. Check your Brevo sender/API settings, then try again.",
+      });
+      return;
     }
 
     const isDev = process.env.NODE_ENV !== "production";
@@ -171,6 +208,11 @@ router.post("/resend-verify", async (req, res) => {
     });
   } catch (err) {
     logger.error({ err }, "resend-verify: failed");
+    const dbMessage = getDatabaseErrorMessage(err);
+    if (dbMessage) {
+      res.status(503).json({ error: "database_unavailable", message: dbMessage });
+      return;
+    }
     res.status(500).json({ error: "internal", message: "Failed to resend. Please try again." });
   }
 });
@@ -212,6 +254,11 @@ router.post("/forgot-password", async (req, res) => {
     res.json({ message: "If this email is registered, a password reset link has been sent." });
   } catch (err) {
     logger.error({ err }, "forgot-password: failed");
+    const dbMessage = getDatabaseErrorMessage(err);
+    if (dbMessage) {
+      res.status(503).json({ error: "database_unavailable", message: dbMessage });
+      return;
+    }
     res.status(500).json({ error: "internal", message: "Failed to send reset link. Please try again." });
   }
 });
@@ -254,6 +301,11 @@ router.post("/reset-password", async (req, res) => {
     res.json({ message: "Password updated successfully. You can now log in with your new password." });
   } catch (err) {
     logger.error({ err }, "reset-password: failed");
+    const dbMessage = getDatabaseErrorMessage(err);
+    if (dbMessage) {
+      res.status(503).json({ error: "database_unavailable", message: dbMessage });
+      return;
+    }
     res.status(500).json({ error: "internal", message: "Reset failed. Please try again." });
   }
 });

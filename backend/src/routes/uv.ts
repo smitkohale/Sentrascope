@@ -11,7 +11,7 @@ router.get("/uv", async (req, res) => {
   if (!apiKey) {
     res.status(503).json({
       error: "not_configured",
-      message: "OPENUV_API_KEY is not configured. Add it in Replit Secrets.",
+      message: "OPENUV_API_KEY is not configured. Add it to the server environment.",
     });
     return;
   }

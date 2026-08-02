@@ -12,7 +12,7 @@ router.get("/india-ogd/air-quality", async (req, res) => {
   if (!apiKey) {
     res.status(503).json({
       error: "not_configured",
-      message: "INDIA_OGD_API_KEY is not configured. Add it in Replit Secrets.",
+      message: "INDIA_OGD_API_KEY is not configured. Add it to the server environment.",
     });
     return;
   }

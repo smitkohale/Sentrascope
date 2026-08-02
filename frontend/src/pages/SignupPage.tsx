@@ -8,7 +8,7 @@ const Logo = "/logo.svg";
 function ActiveSessionCard() {
   const [, setLocation] = useLocation();
   const session = AuthManager.getSession();
-  const name = session?.user?.name || "Operator";
+  const name = session?.user?.name || "User";
   const email = session?.user?.email || "";
   const sessionId = session?.sessionId || "—";
   const timestamp = session?.timestamp ? new Date(session.timestamp).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—";
@@ -35,7 +35,7 @@ function ActiveSessionCard() {
           </div>
           <h2 className="text-2xl font-[800] text-center mb-1 tracking-tight text-white">You're already in</h2>
           <p className="text-[#94a3b8] text-[0.85rem] text-center mb-8 leading-relaxed">
-            An active station session is detected for this operator.
+            You already have an active session.
           </p>
           <div className="bg-[#020617]/60 border border-white/8 rounded-2xl p-5 mb-7 space-y-3">
             <div className="flex items-center gap-3">
@@ -43,14 +43,14 @@ function ActiveSessionCard() {
                 <CheckCircle2 className="w-4 h-4 text-[#38bdf8]" />
               </div>
               <div className="min-w-0">
-                <p className="text-[0.72rem] text-[#475569] font-semibold uppercase tracking-wider mb-0.5">Operator</p>
+                <p className="text-[0.72rem] text-[#475569] font-semibold uppercase tracking-wider mb-0.5">Name</p>
                 <p className="text-white font-bold text-[0.92rem] truncate">{name}</p>
               </div>
             </div>
             <div className="h-px bg-white/6" />
             <div className="grid grid-cols-2 gap-3 text-[0.78rem]">
               <div>
-                <p className="text-[#475569] text-[0.68rem] uppercase tracking-wider mb-0.5">Intelligence ID</p>
+                <p className="text-[#475569] text-[0.68rem] uppercase tracking-wider mb-0.5">Email</p>
                 <p className="text-[#94a3b8] truncate">{email}</p>
               </div>
               <div>
@@ -75,7 +75,7 @@ function ActiveSessionCard() {
             className="w-full py-3.5 bg-transparent border border-[#ef4444]/30 text-[#ef4444] rounded-xl font-bold text-base flex items-center justify-center gap-2.5 hover:bg-[#ef4444]/8 hover:border-[#ef4444]/50 hover:-translate-y-0.5 transition-[transform,border-color,background-color] duration-200"
           >
             <LogOut className="w-4 h-4" />
-            Terminate Session
+            Sign Out
           </button>
         </main>
       </div>
@@ -114,6 +114,7 @@ try {
   data = {};
 }
 
+<<<<<<< HEAD
       if (response.ok) {
         if (data.verifyToken) {
           setLocation(`/verify?token=${encodeURIComponent(data.verifyToken)}`);
@@ -123,8 +124,18 @@ try {
       } else {
         throw new Error(data.message || "Registry failed.");
       }
+=======
+if (response.ok) {
+  const emailFailed = data.emailDelivery === "failed";
+  const query = new URLSearchParams({ email });
+  if (emailFailed) query.set("emailDelivery", "failed");
+  setLocation(`/verify?${query.toString()}`);
+} else {
+  throw new Error(data.message || "Sign up failed.");
+}
+>>>>>>> 0585605 (chore: cleanup repository)
     } catch (err: any) {
-      setError(err.message || "Connection to secure network failed.");
+      setError(err.message || "Could not create your account.");
     } finally {
       setLoading(false);
     }
@@ -143,11 +154,11 @@ try {
         <main className="bg-[#0f172a]/60 backdrop-blur-xl border border-white/10 rounded-[24px] p-8 shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)]">
           <Link href="/" className="inline-flex items-center gap-2 text-[#94a3b8] text-xs font-semibold mb-6 hover:text-[#38bdf8] hover:-translate-x-1 transition-[transform,color] duration-150">
             <ArrowLeft className="w-4 h-4" />
-            Back to Terminal
+            Back
           </Link>
 
-          <h2 className="text-2xl font-[800] text-center mb-2 tracking-tight text-white">Operator Registry</h2>
-          <p className="text-[#94a3b8] text-[0.85rem] text-center mb-8 leading-relaxed">Initialize your credentials for the SentraScope secure network.</p>
+          <h2 className="text-2xl font-[800] text-center mb-2 tracking-tight text-white">Create Account</h2>
+          <p className="text-[#94a3b8] text-[0.85rem] text-center mb-8 leading-relaxed">Create your SentraScope account to access the dashboard.</p>
 
           {error && (
             <div className="bg-[#ef4444]/10 border border-[#ef4444]/20 text-[#fca5a5] p-3 rounded-xl text-sm mb-6 flex items-center gap-2.5">
@@ -158,7 +169,7 @@ try {
 
           <form onSubmit={handleSignup} className="space-y-5">
             <div className="space-y-2">
-              <label className="block text-[0.75rem] font-bold text-[#94a3b8] uppercase tracking-[0.05em]">Operator Name</label>
+              <label className="block text-[0.75rem] font-bold text-[#94a3b8] uppercase tracking-[0.05em]">Name</label>
               <div className="relative">
                 <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94a3b8] pointer-events-none">
                   <User className="w-[18px] h-[18px]" />
@@ -167,7 +178,7 @@ try {
                   type="text" 
                   value={name}
                   onChange={e => setName(e.target.value)}
-                  placeholder="Agent Name" 
+                  placeholder="Your name" 
                   required
                   autoComplete="name"
                   className="w-full pl-11 pr-4 py-3.5 bg-[#020617]/40 border border-white/10 rounded-xl text-white text-[0.95rem] outline-none focus:border-[#38bdf8] focus:bg-[#0f172a]/60 focus:ring-4 focus:ring-[#38bdf8]/15 transition-[border-color,background-color,box-shadow] duration-150 placeholder:text-white/20"
@@ -176,7 +187,7 @@ try {
             </div>
 
             <div className="space-y-2">
-              <label className="block text-[0.75rem] font-bold text-[#94a3b8] uppercase tracking-[0.05em]">Intelligence ID</label>
+              <label className="block text-[0.75rem] font-bold text-[#94a3b8] uppercase tracking-[0.05em]">Email</label>
               <div className="relative">
                 <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94a3b8] pointer-events-none">
                   <Mail className="w-[18px] h-[18px]" />
@@ -185,7 +196,7 @@ try {
                   type="email" 
                   value={email}
                   onChange={e => setEmail(e.target.value)}
-                  placeholder="agent@sentrascope.io" 
+                  placeholder="you@example.com" 
                   required
                   autoComplete="email"
                   className="w-full pl-11 pr-4 py-3.5 bg-[#020617]/40 border border-white/10 rounded-xl text-white text-[0.95rem] outline-none focus:border-[#38bdf8] focus:bg-[#0f172a]/60 focus:ring-4 focus:ring-[#38bdf8]/15 transition-[border-color,background-color,box-shadow] duration-150 placeholder:text-white/20"
@@ -194,7 +205,7 @@ try {
             </div>
 
             <div className="space-y-2">
-              <label className="block text-[0.75rem] font-bold text-[#94a3b8] uppercase tracking-[0.05em]">Access Key</label>
+              <label className="block text-[0.75rem] font-bold text-[#94a3b8] uppercase tracking-[0.05em]">Password</label>
               <div className="relative">
                 <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94a3b8] pointer-events-none">
                   <ShieldCheck className="w-[18px] h-[18px]" />
@@ -225,17 +236,17 @@ try {
             >
               {loading ? (
                 <>
-                  <span>Establishing...</span>
+                  <span>Creating account...</span>
                   <div className="w-4 h-4 border-2 border-[#020617]/20 border-t-[#020617] rounded-full animate-spin" />
                 </>
               ) : (
-                <span>Establish Identity</span>
+                <span>Create Account</span>
               )}
             </button>
           </form>
 
           <div className="mt-5 text-center">
-            <Link href="/forgot-password" className="text-[#94a3b8] text-xs hover:text-[#38bdf8] transition-colors">Forgot your access key?</Link>
+            <Link href="/forgot-password" className="text-[#94a3b8] text-xs hover:text-[#38bdf8] transition-colors">Forgot your password?</Link>
           </div>
 
           <div className="mt-4 text-center text-[0.85rem] text-[#94a3b8]">

@@ -85,7 +85,7 @@ export function ResetPasswordPage() {
               <div className="flex justify-center mb-5">
                 <CheckCircle className="w-14 h-14 text-[#10b981]" style={{ filter: "drop-shadow(0 0 16px rgba(16,185,129,0.4))" }} />
               </div>
-              <h2 className="text-[1.5rem] font-[800] tracking-tight text-white mb-3">Access Key Updated</h2>
+              <h2 className="text-[1.5rem] font-[800] tracking-tight text-white mb-3">Password Updated</h2>
               <p className="text-[#94a3b8] text-[0.9rem] leading-relaxed">Your password has been reset. Redirecting to login...</p>
             </div>
           )}
@@ -97,8 +97,8 @@ export function ResetPasswordPage() {
                 Back to Login
               </Link>
 
-              <h2 className="text-[1.6rem] font-[800] text-center mb-1.5 tracking-tight text-white">Set New Access Key</h2>
-              <p className="text-[#94a3b8] text-[0.9rem] text-center mb-8 leading-relaxed">Choose a new secure password for your station.</p>
+              <h2 className="text-[1.6rem] font-[800] text-center mb-1.5 tracking-tight text-white">Set New Password</h2>
+              <p className="text-[#94a3b8] text-[0.9rem] text-center mb-8 leading-relaxed">Choose a new password for your account.</p>
 
               {error && (
                 <div className="bg-[#ef4444]/10 border border-[#ef4444]/20 text-[#fca5a5] p-3 rounded-xl text-sm mb-6 flex items-center gap-2.5">
@@ -109,7 +109,7 @@ export function ResetPasswordPage() {
 
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="space-y-2">
-                  <label className="block text-xs font-bold text-[#94a3b8] uppercase tracking-[0.05em]">New Access Key</label>
+                  <label className="block text-xs font-bold text-[#94a3b8] uppercase tracking-[0.05em]">New Password</label>
                   <div className="relative">
                     <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94a3b8] pointer-events-none">
                       <ShieldCheck className="w-[18px] h-[18px]" />
@@ -130,7 +130,7 @@ export function ResetPasswordPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="block text-xs font-bold text-[#94a3b8] uppercase tracking-[0.05em]">Confirm Access Key</label>
+                  <label className="block text-xs font-bold text-[#94a3b8] uppercase tracking-[0.05em]">Confirm Password</label>
                   <div className="relative">
                     <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94a3b8] pointer-events-none">
                       <ShieldCheck className="w-[18px] h-[18px]" />
@@ -152,7 +152,7 @@ export function ResetPasswordPage() {
                     <p className="text-[#ef4444] text-xs mt-1">Passwords do not match</p>
                   )}
                   {confirm && password === confirm && confirm.length >= 6 && (
-                    <p className="text-[#10b981] text-xs mt-1 flex items-center gap-1"><CheckCircle className="w-3 h-3" /> Keys match</p>
+                    <p className="text-[#10b981] text-xs mt-1 flex items-center gap-1"><CheckCircle className="w-3 h-3" /> Passwords match</p>
                   )}
                 </div>
 
@@ -163,11 +163,11 @@ export function ResetPasswordPage() {
                 >
                   {status === "loading" ? (
                     <>
-                      <span>Updating Key...</span>
+                      <span>Updating password...</span>
                       <div className="w-4 h-4 border-2 border-[#020617]/20 border-t-[#020617] rounded-full animate-spin" />
                     </>
                   ) : (
-                    <span>Update Access Key</span>
+                    <span>Update Password</span>
                   )}
                 </button>
               </form>

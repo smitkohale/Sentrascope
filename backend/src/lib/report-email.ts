@@ -43,10 +43,6 @@ function thermalColor(count: number): string {
   return "#ef4444";
 }
 
-function fmt(val: number, unit: string, decimals = 0): string {
-  return `${val.toFixed(decimals)}${unit}`;
-}
-
 function metricCard(
   icon: string,
   label: string,

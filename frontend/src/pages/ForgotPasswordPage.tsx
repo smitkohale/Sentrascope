@@ -53,8 +53,8 @@ export function ForgotPasswordPage() {
 
           {!sent ? (
             <>
-              <h2 className="text-[1.6rem] font-[800] text-center mb-1.5 tracking-tight text-white">Reset Access Key</h2>
-              <p className="text-[#94a3b8] text-[0.9rem] text-center mb-8 leading-relaxed">Enter your Intelligence ID and we'll dispatch a secure reset link to your station.</p>
+              <h2 className="text-[1.6rem] font-[800] text-center mb-1.5 tracking-tight text-white">Reset Password</h2>
+              <p className="text-[#94a3b8] text-[0.9rem] text-center mb-8 leading-relaxed">Enter your email and we'll send a password reset link.</p>
 
               {error && (
                 <div className="bg-[#ef4444]/10 border border-[#ef4444]/20 text-[#fca5a5] p-3 rounded-xl text-sm mb-6 flex items-center gap-2.5">
@@ -65,7 +65,7 @@ export function ForgotPasswordPage() {
 
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="space-y-2">
-                  <label className="block text-xs font-bold text-[#94a3b8] uppercase tracking-[0.05em]">Intelligence ID</label>
+                  <label className="block text-xs font-bold text-[#94a3b8] uppercase tracking-[0.05em]">Email</label>
                   <div className="relative">
                     <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#94a3b8] pointer-events-none">
                       <Mail className="w-[18px] h-[18px]" />
@@ -74,7 +74,7 @@ export function ForgotPasswordPage() {
                       type="email"
                       value={email}
                       onChange={e => setEmail(e.target.value)}
-                      placeholder="agent@sentrascope.io"
+                      placeholder="you@example.com"
                       required
                       autoComplete="email"
                       className="w-full pl-11 pr-4 py-3.5 bg-[#020617]/50 border border-white/10 rounded-xl text-white text-base outline-none focus:border-[#38bdf8] focus:bg-[#0f172a]/80 focus:ring-4 focus:ring-[#38bdf8]/10 transition-[border-color,background-color,box-shadow] duration-150 placeholder:text-white/20"
@@ -89,11 +89,11 @@ export function ForgotPasswordPage() {
                 >
                   {loading ? (
                     <>
-                      <span>Dispatching Link...</span>
+                      <span>Sending link...</span>
                       <div className="w-4 h-4 border-2 border-[#020617]/20 border-t-[#020617] rounded-full animate-spin" />
                     </>
                   ) : (
-                    <span>Dispatch Reset Link</span>
+                    <span>Send Reset Link</span>
                   )}
                 </button>
               </form>
@@ -105,13 +105,13 @@ export function ForgotPasswordPage() {
                   <CheckCircle className="w-8 h-8 text-[#38bdf8]" />
                 </div>
               </div>
-              <h2 className="text-[1.5rem] font-[800] tracking-tight text-white mb-3">Link Dispatched</h2>
+              <h2 className="text-[1.5rem] font-[800] tracking-tight text-white mb-3">Link Sent</h2>
               <p className="text-[#94a3b8] text-[0.9rem] leading-relaxed mb-6">
                 If <span className="text-white font-semibold">{email}</span> is registered, a password reset link has been sent. Check your inbox.
               </p>
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-mono font-bold uppercase tracking-widest bg-[#38bdf8]/08 border border-[#38bdf8]/20 text-[#38bdf8]">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#38bdf8] animate-pulse inline-block" />
-                Awaiting Reset...
+                Check your inbox
               </div>
               <div className="mt-6">
                 <Link href="/login" className="text-[#94a3b8] text-sm hover:text-[#38bdf8] transition-colors">Back to Login</Link>

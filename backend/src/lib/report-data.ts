@@ -26,8 +26,6 @@ export type EnvironmentReport = {
   states: StateMetrics[];
 };
 
-const INDIA_CENTER = { lat: 20.5937, lon: 78.9629 };
-
 const STATE_DEFS: { name: string; lat: number; lon: number; industrial: number; density: number }[] = [
   { name: "Andaman & Nicobar",    lat: 11.7401, lon: 92.6586, industrial: 15,  density: 46    },
   { name: "Andhra Pradesh",       lat: 15.9129, lon: 79.7400, industrial: 65,  density: 304   },

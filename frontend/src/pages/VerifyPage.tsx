@@ -12,11 +12,13 @@ export function VerifyPage() {
   const params = new URLSearchParams(window.location.search);
   const token = params.get("token");
   const email = params.get("email") || "";
+  const emailDeliveryFailed = params.get("emailDelivery") === "failed";
 
   const [status, setStatus] = useState<VerifyStatus>(token ? "verifying" : "waiting");
   const [message, setMessage] = useState("");
   const [resending, setResending] = useState(false);
   const [resendMsg, setResendMsg] = useState("");
+  const [resendError, setResendError] = useState("");
 
   useEffect(() => {
     if (!token) return;
@@ -44,6 +46,7 @@ export function VerifyPage() {
     if (!email) return;
     setResending(true);
     setResendMsg("");
+    setResendError("");
     try {
       const res = await fetch("/api/resend-verify", {
         method: "POST",
@@ -51,13 +54,20 @@ export function VerifyPage() {
         body: JSON.stringify({ email }),
       });
       const data = await res.json();
+<<<<<<< HEAD
       if (data.verifyToken) {
         setLocation(`/verify?token=${encodeURIComponent(data.verifyToken)}`);
       } else {
         setResendMsg(data.message || "New link dispatched.");
+=======
+      if (res.ok) {
+        setResendMsg(data.message || "New link dispatched.");
+      } else {
+        setResendError(data.message || "Failed to resend. Please try again.");
+>>>>>>> 0585605 (chore: cleanup repository)
       }
     } catch {
-      setResendMsg("Failed to resend. Please try again.");
+      setResendError("Failed to resend. Please try again.");
     } finally {
       setResending(false);
     }
@@ -152,13 +162,19 @@ export function VerifyPage() {
             <>
               <h2 className="text-[1.6rem] font-[800] tracking-tight text-white mb-3">Verify your identity</h2>
               <p className="text-[#94a3b8] text-[0.9rem] leading-relaxed mb-6">
-                A secure access link has been dispatched to{" "}
-                {email ? <strong className="text-white">{email}</strong> : "your email"}.
-                <br />Click the link to authorize this station.
+                {emailDeliveryFailed ? "Your account was created, but the verification email could not be sent to " : "A secure access link has been dispatched to "}
+                {email ? <strong className="text-white">{email}</strong> : "your email"}
+                .
+                <br />Click the link to verify your account.
               </p>
+              {emailDeliveryFailed && (
+                <div className="mb-5 rounded-xl border border-[#f59e0b]/30 bg-[#f59e0b]/10 px-4 py-3 text-left text-xs leading-relaxed text-[#fbbf24]">
+                  Brevo rejected the email request. Check the API server logs for the Brevo status/body, verify your sender email in Brevo, then resend the link.
+                </div>
+              )}
               <div className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full text-sm font-semibold mb-6" style={{ background: "rgba(56,189,248,0.08)", border: "1px solid rgba(56,189,248,0.2)", color: "#38bdf8", fontFamily: "JetBrains Mono, monospace" }}>
                 <span className="w-2 h-2 rounded-full" style={{ background: "#38bdf8", animation: "pulseDot 1.4s ease-in-out infinite", display: "inline-block" }} />
-                Awaiting Uplink...
+                Waiting for verification
               </div>
               <p className="text-[#94a3b8] text-[0.85rem]">
                 Haven&apos;t received the link?{" "}
@@ -168,16 +184,17 @@ export function VerifyPage() {
                   className="font-semibold transition-colors disabled:opacity-50"
                   style={{ color: "#38bdf8", background: "none", border: "none", cursor: "pointer" }}
                 >
-                  {resending ? "Dispatching..." : "Re-dispatch Link"}
+                  {resending ? "Sending..." : "Resend Link"}
                 </button>
               </p>
               {resendMsg && <p className="text-[#10b981] text-xs mt-3 font-medium">{resendMsg}</p>}
+              {resendError && <p className="text-[#f87171] text-xs mt-3 font-medium">{resendError}</p>}
             </>
           )}
 
           {status === "verifying" && (
             <>
-              <h2 className="text-[1.6rem] font-[800] tracking-tight text-white mb-3">Verifying uplink...</h2>
+              <h2 className="text-[1.6rem] font-[800] tracking-tight text-white mb-3">Verifying account...</h2>
               <p className="text-[#94a3b8] text-[0.9rem] leading-relaxed mb-6">Authenticating your secure access token.</p>
               <div className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full text-sm font-semibold mb-6" style={{ background: "rgba(56,189,248,0.08)", border: "1px solid rgba(56,189,248,0.2)", color: "#38bdf8", fontFamily: "JetBrains Mono, monospace" }}>
                 <div className="w-3 h-3 border-2 border-[#38bdf8]/30 border-t-[#38bdf8] rounded-full animate-spin" />
@@ -188,11 +205,11 @@ export function VerifyPage() {
 
           {status === "success" && (
             <>
-              <h2 className="text-[1.6rem] font-[800] tracking-tight text-white mb-3">Identity Confirmed</h2>
-              <p className="text-[#94a3b8] text-[0.9rem] leading-relaxed mb-6">Uplink authorized. Redirecting to your station...</p>
+              <h2 className="text-[1.6rem] font-[800] tracking-tight text-white mb-3">Account Verified</h2>
+              <p className="text-[#94a3b8] text-[0.9rem] leading-relaxed mb-6">You're verified. Redirecting to your dashboard...</p>
               <div className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full text-sm font-semibold" style={{ background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.2)", color: "#10b981", fontFamily: "JetBrains Mono, monospace" }}>
                 <span className="w-2 h-2 rounded-full" style={{ background: "#10b981", animation: "pulseDot 1.4s ease-in-out infinite", display: "inline-block" }} />
-                Access Granted
+                Verified
               </div>
             </>
           )}
@@ -203,7 +220,7 @@ export function VerifyPage() {
               <p className="text-[#94a3b8] text-[0.9rem] leading-relaxed mb-6">{message}</p>
               <div className="flex gap-3 justify-center flex-wrap">
                 <Link href="/signup" className="px-5 py-2.5 rounded-xl text-sm font-bold" style={{ background: "rgba(56,189,248,0.1)", border: "1px solid rgba(56,189,248,0.2)", color: "#38bdf8", textDecoration: "none" }}>
-                  Re-register
+                  Create Account
                 </Link>
                 <Link href="/login" className="px-5 py-2.5 rounded-xl text-sm font-bold" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.1)", color: "#94a3b8", textDecoration: "none" }}>
                   Back to Login
