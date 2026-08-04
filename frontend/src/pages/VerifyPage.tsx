@@ -54,18 +54,16 @@ export function VerifyPage() {
         body: JSON.stringify({ email }),
       });
       const data = await res.json();
-<<<<<<< HEAD
-      if (data.verifyToken) {
-        setLocation(`/verify?token=${encodeURIComponent(data.verifyToken)}`);
-      } else {
-        setResendMsg(data.message || "New link dispatched.");
-=======
-      if (res.ok) {
-        setResendMsg(data.message || "New link dispatched.");
+if (res.ok) {
+        if (data.verifyToken) {
+          setLocation(`/verify?token=${encodeURIComponent(data.verifyToken)}`);
+        } else {
+          setResendMsg(data.message || "New link dispatched.");
+        }
       } else {
         setResendError(data.message || "Failed to resend. Please try again.");
->>>>>>> 0585605 (chore: cleanup repository)
       }
+      
     } catch {
       setResendError("Failed to resend. Please try again.");
     } finally {

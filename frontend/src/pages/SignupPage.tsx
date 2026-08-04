@@ -114,26 +114,18 @@ try {
   data = {};
 }
 
-<<<<<<< HEAD
-      if (response.ok) {
+if (response.ok) {
         if (data.verifyToken) {
           setLocation(`/verify?token=${encodeURIComponent(data.verifyToken)}`);
         } else {
-          setLocation(`/verify?email=${encodeURIComponent(email)}`);
+          const emailFailed = data.emailDelivery === "failed";
+          const query = new URLSearchParams({ email });
+          if (emailFailed) query.set("emailDelivery", "failed");
+          setLocation(`/verify?${query.toString()}`);
         }
       } else {
-        throw new Error(data.message || "Registry failed.");
+        throw new Error(data.message || "Sign up failed.");
       }
-=======
-if (response.ok) {
-  const emailFailed = data.emailDelivery === "failed";
-  const query = new URLSearchParams({ email });
-  if (emailFailed) query.set("emailDelivery", "failed");
-  setLocation(`/verify?${query.toString()}`);
-} else {
-  throw new Error(data.message || "Sign up failed.");
-}
->>>>>>> 0585605 (chore: cleanup repository)
     } catch (err: any) {
       setError(err.message || "Could not create your account.");
     } finally {

@@ -58,20 +58,12 @@ router.post("/signup", async (req, res) => {
       return;
     }
 
-<<<<<<< HEAD
-    const isDev = process.env.NODE_ENV !== "production";
-    res.status(201).json({
-      message: "Account created. Please check your email to verify your identity.",
-      verifyToken: isDev ? verifyToken : undefined,
-      devVerifyUrl: isDev ? verifyUrl : undefined,
-    });
-  } catch (err: any) {
-    logger.error({ err }, "signup: failed");
-    res.status(500).json({ error: "internal", message: err?.message || "Signup failed. Please try again." });
-=======
+const isDev = process.env.NODE_ENV !== "production";
     res.status(201).json({
       emailDelivery: "sent",
       message: "Account created. Please check your email to verify your identity.",
+      verifyToken: isDev ? verifyToken : undefined,
+      devVerifyUrl: isDev ? verifyUrl : undefined,
     });
   } catch (err) {
     logger.error({ err }, "signup: failed");
@@ -81,8 +73,8 @@ router.post("/signup", async (req, res) => {
       return;
     }
     res.status(500).json({ error: "internal", message: "Signup failed. Please try again." });
->>>>>>> 0585605 (chore: cleanup repository)
   }
+  
 });
 
 router.post("/login", async (req, res) => {
