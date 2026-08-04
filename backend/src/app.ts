@@ -1,4 +1,5 @@
 import express, { type Express } from "express";
+import { fileURLToPath } from "url";
 import cors from "cors";
 import path from "path";
 import rateLimit from "express-rate-limit";
@@ -7,6 +8,7 @@ import router from "./routes/index.js";
 import { requestLogger } from "./middlewares/request-logger.js";
 import { logger } from "./lib/logger.js";
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app: Express = express();
 const isProd = process.env.NODE_ENV === "production";
 
@@ -61,7 +63,7 @@ app.use("/api/auth", authLimiter);
 app.use("/api", router);
 
 const frontendDist = isProd
-  ? path.join(process.cwd(), "frontend/dist/public")
+  ? path.resolve(__dirname, "../../frontend/dist/public")
   : path.join(process.cwd(), "backend/public");
 
 app.use(express.static(frontendDist, {
