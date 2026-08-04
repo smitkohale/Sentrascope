@@ -58,12 +58,9 @@ router.post("/signup", async (req, res) => {
       return;
     }
 
-const isDev = process.env.NODE_ENV !== "production";
-    res.status(201).json({
+res.status(201).json({
       emailDelivery: "sent",
       message: "Account created. Please check your email to verify your identity.",
-      verifyToken: isDev ? verifyToken : undefined,
-      devVerifyUrl: isDev ? verifyUrl : undefined,
     });
   } catch (err) {
     logger.error({ err }, "signup: failed");
@@ -192,11 +189,8 @@ router.post("/resend-verify", async (req, res) => {
       return;
     }
 
-    const isDev = process.env.NODE_ENV !== "production";
     res.json({
       message: "A new verification link has been dispatched.",
-      verifyToken: isDev ? verifyToken : undefined,
-      devVerifyUrl: isDev ? verifyUrl : undefined,
     });
   } catch (err) {
     logger.error({ err }, "resend-verify: failed");

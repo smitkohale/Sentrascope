@@ -372,7 +372,7 @@ function MapController({ currentOverlay, noiseValue, overlayValues, setOverlayVa
       // ── Air Quality ──
       if (type === "air") {
         const res = await fetch(`/api/air-quality?lat=${center.lat}&lon=${center.lng}`, { headers, signal });
-        if (res.status === 401) { AuthManager.logout(); return; }
+       if (res.status === 401) { AuthManager.logout(); return; }
         if (!res.ok) { renderHeat(type, "--", cfg[type].color, cfg[type].unit); return; }
         const data = await res.json() as Record<string, unknown>;
         const d = data.data as Record<string, unknown>;

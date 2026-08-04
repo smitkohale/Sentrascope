@@ -1,8 +1,10 @@
 import { Router, type IRouter } from "express";
+import { Agent } from "undici";
 import { GetAirQualityQueryParams, GetAirQualityResponse } from "@workspace/api-zod";
 import { airQualityCache } from "../lib/api-cache.js";
 
 const router: IRouter = Router();
+const ipv4Agent = new Agent({ connect: { family: 4 } });
 
 const TTL_MS = 10 * 60 * 1000;
 
@@ -41,14 +43,24 @@ router.get("/air-quality", async (req, res) => {
     return;
   }
 
-  try {
-    const response = await fetch(url);
+try {
+    const response = await fetch(url, { dispatcher: ipv4Agent } as RequestInit);
     const json = await response.json() as Record<string, unknown>;
 
-    if (!response.ok || (json.status as string) === "error") {
+    
+    if (!response.ok || json.status !== "ok") {
       res.status(502).json({
         error: "upstream_error",
-        message: (json.data as string) || "Failed to fetch air quality data",
+        message: typeof json.data === "string" ? json.data : "Failed to fetch air quality data",
+      });
+      return;
+    }
+
+    const aqiRaw = (json.data as Record<string, unknown>)?.aqi;
+    if (typeof aqiRaw !== "number" && typeof aqiRaw !== "string") {
+      res.status(404).json({
+        error: "no_station",
+        message: "No air quality station data available for this location",
       });
       return;
     }
@@ -56,7 +68,7 @@ router.get("/air-quality", async (req, res) => {
     const data = GetAirQualityResponse.parse({
       status: json.status,
       data: {
-        aqi: (json.data as Record<string, unknown>)?.aqi,
+        aqi: aqiRaw,
         city: ((json.data as Record<string, unknown>)?.city as Record<string, unknown>)?.name || city || "Unknown",
         station: ((json.data as Record<string, unknown>)?.city as Record<string, unknown>)?.name,
         dominentpol: (json.data as Record<string, unknown>)?.dominentpol,
