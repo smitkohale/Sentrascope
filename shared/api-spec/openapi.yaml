@@ -2,24 +2,20 @@ openapi: 3.1.0
 info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
-  version: 0.1.0
-  description: SentraScope Environmental Intelligence API
+  version: 0.2.0
+  description: SentraScope API. Read-only proxies for public environmental data sources.
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+    description: Health check
   - name: air-quality
-    description: Air Quality Intelligence (WAQI)
+    description: Nearest air quality station (WAQI)
   - name: thermal
-    description: Thermal & Fire Intelligence (NASA FIRMS)
-  - name: uv
-    description: UV & Radiological Intelligence (OpenUV)
-  - name: india-ogd
-    description: India Government Open Data (CPCB)
+    description: Active fire detections (NASA FIRMS)
   - name: config
-    description: System configuration
+    description: Which data sources this server is configured for
 paths:
   /healthz:
     get:
@@ -39,8 +35,8 @@ paths:
     get:
       operationId: getConfigStatus
       tags: [config]
-      summary: Get API configuration status
-      description: Returns which API keys are configured
+      summary: Which data sources are configured
+      description: True for each source whose API key or credentials are set on this server.
       responses:
         "200":
           description: Config status
@@ -53,8 +49,10 @@ paths:
     get:
       operationId: getAirQuality
       tags: [air-quality]
-      summary: Get air quality data
-      description: Returns air quality data for a city or lat/long
+      summary: Nearest WAQI station reading
+      description: >
+        Returns the WAQI station nearest to lat/lon (or the station for a named city).
+        AQI is on the US EPA scale as published by WAQI, not India's NAQI.
       parameters:
         - name: city
           in: query
@@ -64,13 +62,17 @@ paths:
           in: query
           schema:
             type: number
+            minimum: -90
+            maximum: 90
         - name: lon
           in: query
           schema:
             type: number
+            minimum: -180
+            maximum: 180
       responses:
         "200":
-          description: Air quality data
+          description: Air quality reading
           content:
             application/json:
               schema:
@@ -81,12 +83,25 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: The nearest station has no current reading
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: WAQI token not configured on this server
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
   /thermal/fires:
     get:
       operationId: getThermalFires
       tags: [thermal]
-      summary: Get fire/thermal hotspot data
+      summary: Active fire detections in India
+      description: Near-real-time NASA FIRMS detections for India over the last dayRange days.
       parameters:
         - name: source
           in: query
@@ -100,80 +115,19 @@ paths:
             minimum: 1
             maximum: 10
             default: 1
-        - name: lat
-          in: query
-          schema:
-            type: number
-        - name: lon
-          in: query
-          schema:
-            type: number
       responses:
         "200":
-          description: Thermal fire data
+          description: Fire detections
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ThermalFireResponse"
-
-  /uv:
-    get:
-      operationId: getUvData
-      tags: [uv]
-      summary: Get UV index and ozone data
-      parameters:
-        - name: lat
-          in: query
-          required: true
-          schema:
-            type: number
-        - name: lon
-          in: query
-          required: true
-          schema:
-            type: number
-        - name: alt
-          in: query
-          schema:
-            type: number
-        - name: dt
-          in: query
-          schema:
-            type: string
-      responses:
-        "200":
-          description: UV data
+        "503":
+          description: FIRMS key not configured on this server
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/UvResponse"
-
-  /india-ogd/air-quality:
-    get:
-      operationId: getIndiaOgdAirQuality
-      tags: [india-ogd]
-      summary: Get India CPCB air quality data
-      parameters:
-        - name: state
-          in: query
-          schema:
-            type: string
-        - name: city
-          in: query
-          schema:
-            type: string
-        - name: limit
-          in: query
-          schema:
-            type: integer
-            default: 100
-      responses:
-        "200":
-          description: India CPCB air quality data
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/IndiaOgdResponse"
+                $ref: "#/components/schemas/ErrorResponse"
 
 components:
   schemas:
@@ -192,15 +146,12 @@ components:
           type: boolean
         nasaFirms:
           type: boolean
-        openUv:
-          type: boolean
-        indiaOgd:
+        earthEngine:
           type: boolean
       required:
         - waqi
         - nasaFirms
-        - openUv
-        - indiaOgd
+        - earthEngine
 
     ErrorResponse:
       type: object
@@ -213,19 +164,41 @@ components:
         - error
         - message
 
+    Attribution:
+      type: object
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+      required:
+        - name
+
     AirQualityData:
       type: object
       properties:
         aqi:
           type: number
+          description: AQI on the US EPA scale, as published by WAQI
         city:
           type: string
         station:
           type: string
+        url:
+          type: string
+          description: The station's page on aqicn.org
+        geo:
+          type: array
+          description: Station location as [lat, lon]
+          items:
+            type: number
+          minItems: 2
+          maxItems: 2
         dominentpol:
           type: string
         time:
           type: string
+          description: Measurement time as reported by WAQI (ISO 8601 with offset when available)
         iaqi:
           type: object
           additionalProperties:
@@ -233,14 +206,11 @@ components:
             properties:
               v:
                 type: number
-        forecast:
-          type: object
-          additionalProperties: true
         attributions:
           type: array
+          description: The agencies that originally published the reading
           items:
-            type: object
-            additionalProperties: true
+            $ref: "#/components/schemas/Attribution"
       required:
         - aqi
         - city
@@ -267,20 +237,20 @@ components:
           type: number
         frp:
           type: number
+          description: Fire radiative power in MW
         confidence:
           type: string
         acq_date:
           type: string
         acq_time:
           type: string
+          description: Acquisition time in UTC, HHMM
         satellite:
           type: string
         instrument:
           type: string
         daynight:
           type: string
-        type:
-          type: integer
       required:
         - latitude
         - longitude
@@ -292,84 +262,17 @@ components:
           type: integer
         source:
           type: string
+        country:
+          type: string
+        dayRange:
+          type: integer
+        fetchedAt:
+          type: string
         hotspots:
           type: array
           items:
             $ref: "#/components/schemas/FireHotspot"
       required:
         - count
+        - source
         - hotspots
-
-    UvResult:
-      type: object
-      properties:
-        uv:
-          type: number
-        uv_time:
-          type: string
-        uv_max:
-          type: number
-        uv_max_time:
-          type: string
-        ozone:
-          type: number
-        ozone_time:
-          type: string
-        safe_exposure_time:
-          type: object
-          additionalProperties:
-            type: number
-        sun_info:
-          type: object
-          additionalProperties: true
-      required:
-        - uv
-        - uv_time
-
-    UvResponse:
-      type: object
-      properties:
-        result:
-          $ref: "#/components/schemas/UvResult"
-      required:
-        - result
-
-    IndiaOgdRecord:
-      type: object
-      properties:
-        state:
-          type: string
-        city:
-          type: string
-        station:
-          type: string
-        pollutant_id:
-          type: string
-        pollutant_min:
-          type: string
-        pollutant_max:
-          type: string
-        pollutant_avg:
-          type: string
-        pollutant_unit:
-          type: string
-        last_update:
-          type: string
-      additionalProperties: true
-
-    IndiaOgdResponse:
-      type: object
-      properties:
-        status:
-          type: string
-        total:
-          type: integer
-        count:
-          type: integer
-        records:
-          type: array
-          items:
-            $ref: "#/components/schemas/IndiaOgdRecord"
-      required:
-        - status
-        - records

@@ -68,40 +68,6 @@ export function LandingPageSkeleton() {
   );
 }
 
-export function AuthPageSkeleton() {
-  return (
-    <div className="min-h-screen bg-[#020617] flex items-center justify-center px-6">
-      <div className="w-full max-w-[440px] flex flex-col items-center gap-8">
-        <div className="flex flex-col items-center gap-3">
-          <Sk className="w-14 h-14 rounded-full" />
-          <Sk className="w-32 h-6 rounded-lg" />
-        </div>
-        <div
-          className="w-full rounded-[28px] border border-white/10 p-9 flex flex-col gap-5"
-          style={{ background: "rgba(15,23,42,0.7)" }}
-        >
-          <div className="flex flex-col items-center gap-2">
-            <Sk className="w-40 h-7 rounded-lg" />
-            <Sk className="w-56 h-4 rounded" />
-          </div>
-          <div className="flex flex-col gap-4 mt-2">
-            <div className="flex flex-col gap-1.5">
-              <Sk className="w-20 h-4 rounded" />
-              <Sk className="w-full h-11 rounded-xl" />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Sk className="w-16 h-4 rounded" />
-              <Sk className="w-full h-11 rounded-xl" />
-            </div>
-          </div>
-          <Sk className="w-full h-12 rounded-xl mt-1" />
-          <Sk className="w-3/4 h-4 rounded mx-auto" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function DashboardSkeleton() {
   return (
     <div className="h-screen bg-[#020617] flex flex-col overflow-hidden">
@@ -171,75 +137,6 @@ export function DashboardSkeleton() {
             <Sk key={i} className="w-24 h-8 rounded-full" />
           ))}
         </div>
-      </div>
-    </div>
-  );
-}
-
-export function AlertsSkeleton() {
-  return (
-    <div className="min-h-screen bg-[#020617]">
-      <NavSkeleton />
-      <div className="max-w-3xl mx-auto px-6 pt-12 flex flex-col gap-6">
-        <div className="flex flex-col gap-2">
-          <Sk className="w-48 h-7 rounded-lg" />
-          <Sk className="w-72 h-4 rounded" />
-        </div>
-        {[...Array(3)].map((_, i) => (
-          <div
-            key={i}
-            className="rounded-2xl border border-white/10 p-6 flex flex-col gap-4"
-            style={{ background: "rgba(15,23,42,0.6)" }}
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Sk className="w-10 h-10 rounded-xl" />
-                <div className="flex flex-col gap-2">
-                  <Sk className="w-32 h-5 rounded" />
-                  <Sk className="w-48 h-4 rounded" />
-                </div>
-              </div>
-              <Sk className="w-12 h-6 rounded-full" />
-            </div>
-            <Sk className="w-full h-10 rounded-xl" />
-          </div>
-        ))}
-        <Sk className="w-full h-12 rounded-xl" />
-      </div>
-    </div>
-  );
-}
-
-export function ProfileSkeleton() {
-  return (
-    <div className="min-h-screen bg-[#020617]">
-      <NavSkeleton />
-      <div className="max-w-2xl mx-auto px-6 pt-12 flex flex-col gap-6">
-        <div
-          className="rounded-2xl border border-white/10 p-8 flex flex-col items-center gap-4"
-          style={{ background: "rgba(15,23,42,0.6)" }}
-        >
-          <Sk className="w-20 h-20 rounded-full" />
-          <Sk className="w-36 h-6 rounded-lg" />
-          <Sk className="w-24 h-4 rounded" />
-          <Sk className="w-36 h-10 rounded-xl" />
-        </div>
-        <div
-          className="rounded-2xl border border-white/10 p-6 flex flex-col gap-4"
-          style={{ background: "rgba(15,23,42,0.6)" }}
-        >
-          <Sk className="w-36 h-5 rounded-lg" />
-          {[...Array(4)].map((_, i) => (
-            <div
-              key={i}
-              className="flex justify-between items-center border-b border-white/6 pb-3"
-            >
-              <Sk className="w-28 h-4 rounded" />
-              <Sk className="w-36 h-4 rounded" />
-            </div>
-          ))}
-        </div>
-        <Sk className="w-full h-12 rounded-xl" />
       </div>
     </div>
   );

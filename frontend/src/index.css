@@ -1,6 +1,5 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-@plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -41,13 +40,6 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-
-  --animate-star-btn: star-btn calc(var(--duration, 3) * 1s) linear infinite;
-}
-
-@keyframes star-btn {
-  0% { offset-distance: 0%; }
-  100% { offset-distance: 100%; }
 }
 
 :root {
@@ -221,5 +213,22 @@
     border: 1px solid #ef444430 !important;
     border-radius: 12px !important;
     overflow: hidden;
+  }
+
+  /* Map attribution must stay visible (OpenStreetMap, CARTO, Esri, Copernicus terms). */
+  .leaflet-control-attribution {
+    background: rgba(2, 6, 23, 0.75) !important;
+    color: #94a3b8 !important;
+    font-size: 10px !important;
+    border-top-left-radius: 6px;
+  }
+  .leaflet-control-attribution a {
+    color: #cbd5e1 !important;
+  }
+  .leaflet-tooltip {
+    background: rgba(2, 6, 23, 0.92);
+    color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    font-size: 11px;
   }
 }

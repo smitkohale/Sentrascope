@@ -40,10 +40,9 @@ export default defineConfig({
       "react",
       "react-dom",
       "react-dom/client",
-      "@tanstack/react-query",
       "wouter",
-      "clsx",
-      "tailwind-merge",
+      "leaflet",
+      "react-leaflet",
     ],
   },
   esbuild: {
@@ -64,41 +63,18 @@ export default defineConfig({
         manualChunks(id) {
           if (
             id.includes("node_modules/leaflet") ||
-            id.includes("node_modules/react-leaflet") ||
-            id.includes("leaflet.heat")
+            id.includes("node_modules/react-leaflet")
           ) {
             return "vendor-leaflet";
           }
-          if (id.includes("node_modules/framer-motion")) {
-            return "vendor-framer";
-          }
-          if (
-            id.includes("node_modules/recharts") ||
-            id.includes("node_modules/d3-") ||
-            id.includes("node_modules/victory-")
-          ) {
-            return "vendor-charts";
-          }
-          if (id.includes("node_modules/@radix-ui")) {
-            return "vendor-radix";
-          }
           if (id.includes("node_modules/lucide-react")) {
             return "vendor-icons";
-          }
-          if (id.includes("node_modules/@tanstack")) {
-            return "vendor-query";
           }
           if (
             id.includes("node_modules/react-dom") ||
             id.includes("node_modules/react/")
           ) {
             return "vendor-react";
-          }
-          if (id.includes("node_modules/date-fns")) {
-            return "vendor-datefns";
-          }
-          if (id.includes("node_modules/zod")) {
-            return "vendor-zod";
           }
         },
       },

@@ -1,119 +1,111 @@
 # SentraScope
 
-SentraScope is a full-stack environmental monitoring dashboard for India. It combines air quality, thermal fire, UV, CPCB, and urbanization data into one authenticated web app.
+Environmental data for India, with the source on every number: live air quality, fire and UV layers on a map, and a Sentinel-2 analysis of urban growth in Nagpur district.
 
-## Features
+**Status:** work in progress. Phase 0 (every displayed number traced to a source, plus a cleanup) is done; the data pipeline and analyses come next. See the [roadmap](#roadmap) and [CHANGELOG](CHANGELOG.md).
 
-| Area | Description |
-| --- | --- |
-| Air quality | Live AQI data from WAQI and CPCB sources |
-| Thermal hotspots | Active fire and heat anomaly data from NASA FIRMS |
-| UV index | Location-based UV readings through OpenUV |
-| Urbanization | Land-use and built-up area analysis with Google Earth Engine |
-| Auth | Email/password accounts, JWT sessions, and email verification |
-| Reports | Scheduled environmental report emails |
-| Alerts | User-managed threshold settings |
+**Live demo:** [sentrascope.onrender.com](https://sentrascope.onrender.com). It's on a free tier, so the first visit after a quiet spell takes about a minute to wake up.
 
-## Tech Stack
+## What it does today
 
-- Frontend: React, Vite, TypeScript, Tailwind CSS, Leaflet
-- Backend: Express, Node.js, TypeScript
-- Database: Supabase Postgres with Drizzle schema definitions
-- Auth: Custom email/password auth with bcrypt and JWT
-- Email: Brevo transactional email
-- API contracts: OpenAPI, Orval, Zod
-- Workspace: pnpm monorepo
+| Layer | Source | What you see | Limits |
+| --- | --- | --- | --- |
+| Air quality | [WAQI](https://aqicn.org/) API (republishes CPCB and other agencies) | AQI at the station nearest the map centre, with its name, distance and reading time | US EPA AQI scale, not India's NAQI. The nearest station can be far away. |
+| Active fires | [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/) near-real-time (VIIRS S-NPP, then NOAA-20, then MODIS) | India-only detections from the last 7 days, coloured by fire radiative power | Misses small fires and fires under cloud or smoke. Gas flares and industrial heat show up too. State views use a rough bounding box. |
+| UV index | [Open-Meteo](https://open-meteo.com/) forecast API | Current and today's peak UV at the map centre | A model estimate, not a sensor reading. |
+| Urban growth (Nagpur) | Sentinel-2 surface reflectance and Google Dynamic World on Earth Engine | Built-up gain between two dates, and how much of it was on former tree cover, water or scrub | Not yet validated. Dry bare soil can look built-up. Dates in different seasons produce false change. |
 
-## Project Structure
+Rules the code follows:
+- Every value shows its source and when it was measured.
+- If a source doesn't answer, the UI says "No data". It never fills the gap with an estimate.
+- Limits are shown next to the data, not buried in the docs.
 
-```text
-frontend/              React + Vite app
-backend/               Express API server
-database/              Drizzle schemas and Supabase SQL init script
-shared/api-spec/       OpenAPI source
-shared/api-zod/        Generated Zod types
-shared/api-client-react/ Generated React Query client
-scripts/               Development and maintenance scripts
+## How it works
+
+```mermaid
+flowchart LR
+  B[Browser] -- /api/air-quality --> API[Express API]
+  B -- /api/thermal/fires --> API
+  B -- /api/urbanization/* --> API
+  B -- UV, called directly --> OM[Open-Meteo]
+  API --> WAQI[WAQI]
+  API --> FIRMS[NASA FIRMS]
+  API --> GEE[Google Earth Engine]
 ```
 
-## Local Setup
+```text
+frontend/          React + Vite + Tailwind + Leaflet
+backend/           Express API in TypeScript: proxies WAQI and NASA FIRMS (with caching and
+                   rate limits) and runs the Earth Engine analysis
+shared/api-spec/   OpenAPI spec for the health, config, air-quality and fires endpoints
+shared/api-zod/    Zod schemas generated from the spec, used to validate requests and responses
+```
 
-Install dependencies:
+### Urban growth method
+
+All of this runs on Google Earth Engine; the code is in [`backend/src/routes/urbanization.ts`](backend/src/routes/urbanization.ts).
+
+1. For each date, take the median of every `COPERNICUS/S2_SR_HARMONIZED` scene within ±45 days that is under 20% cloudy, with cloud, shadow, cirrus and snow pixels masked using the SCL band.
+2. Compute NDBI = (B11 − B8) / (B11 + B8) for both composites.
+3. Count a pixel as **built-up gain** if NDBI rose by more than the threshold (default 0.15) and the later NDBI is above 0, then remove isolated pixels with a 20 m focal min/max pass.
+4. Take the most common `GOOGLE/DYNAMICWORLD/V1` label in the *earlier* window to see what the land was before. Gain on tree cover, water, flooded vegetation or shrub & scrub is reported separately. Land cover says nothing about ownership or legality.
+5. Sum areas with `ee.Image.pixelArea()` at 20 m, over the FAO GAUL 2015 boundary of Nagpur district.
+
+This hasn't been checked against ground truth yet. A stratified accuracy assessment is part of Phase 2.
+
+## Run it locally
+
+You need Node.js 20+ and pnpm.
 
 ```bash
 pnpm install
+cp .env.example .env        # every key is optional
+pnpm --filter @workspace/api-server run dev    # API on http://localhost:8080
+pnpm --filter @workspace/sentrascope run dev   # site on http://localhost:5173
 ```
 
-Create `.env` from the example file and fill in the required values:
+Without keys, the site runs and each panel says which key is missing. To turn a layer on, add its key to `.env`:
+
+| Variable | Turns on | Where to get it |
+| --- | --- | --- |
+| `WAQI_API_TOKEN` | Air quality | Free token from [aqicn.org/data-platform/token](https://aqicn.org/data-platform/token/) |
+| `NASA_FIRMS_MAP_KEY` | Active fires | Free MAP_KEY from [FIRMS](https://firms.modaps.eosdis.nasa.gov/api/map_key/) |
+| `GEE_SERVICE_ACCOUNT_KEY`, `GEE_PROJECT_ID` | Urban growth | A service-account JSON key (on one line) for a Cloud project registered for Earth Engine |
+
+UV needs no key.
+
+Other commands:
 
 ```bash
-cp .env.example .env
+pnpm run typecheck                               # all packages
+pnpm run build                                   # typecheck + production builds
+pnpm --filter @workspace/api-spec run codegen    # regenerate Zod schemas after editing openapi.yaml
 ```
 
-Required:
+In production (`NODE_ENV=production`), the API also serves the built frontend from `frontend/dist/public`.
 
-```bash
-PORT=5000
-DATABASE_URL=postgresql://...
-SESSION_SECRET=your-long-random-secret
-APP_URL=http://localhost:5173
-```
+## Roadmap
 
-Optional service keys:
+- [x] **Phase 0: real data only.** Removed values that weren't backed by data, fixed the Earth Engine method, dropped accounts and the database, deleted dead code. Details in the [CHANGELOG](CHANGELOG.md).
+- [ ] **Phase 1: a pipeline with history.** A scheduled Python job (GitHub Actions) that stores daily NASA FIRMS, CPCB station and ERA5 weather data for the Nagpur region as Parquet, models it with DuckDB and dbt (with data tests), and exports static JSON for the site.
+- [ ] **Phase 2: findings.** (a) How much regional crop and forest fires add to Nagpur's PM2.5, controlling for weather, season and Diwali. (b) A yearly 2018–2025 built-up map for Nagpur with a stratified accuracy assessment and area estimates with confidence intervals.
+- [ ] **Phase 3: ship.** Static hosting with no cold starts, a demo GIF, a write-up of the findings, and the cleaned dataset published openly.
 
-```bash
-WAQI_API_TOKEN=
-NASA_FIRMS_MAP_KEY=
-OPENUV_API_KEY=
-INDIA_OGD_API_KEY=
-BREVO_API_KEY=
-BREVO_FROM_EMAIL=
-BREVO_FROM_NAME=
-GEE_SERVICE_ACCOUNT_KEY=
-GEE_PROJECT_ID=
-```
+## How this was built
 
-Initialize the Supabase tables by running `database/supabase-init.sql` in the Supabase SQL editor.
+Built by [Smit Kohale](https://github.com/smitkohale). The first prototype was made on Replit. [Arpit (@ArpitK24)](https://github.com/ArpitK24) contributed fixes to the original sign-up and verification flow, which was later removed. AI coding tools were used during development, including Claude for the Phase 0 cleanup. The sources and methods above are documented so anyone can check the numbers.
 
-Start the backend:
+Found a number that looks wrong? Please [open an issue](https://github.com/smitkohale/Sentrascope/issues).
 
-```bash
-pnpm --filter @workspace/api-server run dev
-```
+## Data sources and credits
 
-Start the frontend:
+- **WAQI (World Air Quality Index):** free API for non-commercial use; readings originate from CPCB and other agencies, credited next to each reading.
+- **NASA FIRMS:** fire detections from NASA's Fire Information for Resource Management System (LANCE), part of NASA ESDIS.
+- **Open-Meteo:** UV forecasts, CC BY 4.0.
+- **Copernicus Sentinel-2:** contains modified Copernicus Sentinel data, processed in Google Earth Engine.
+- **Google Dynamic World:** CC BY 4.0; produced by Google in partnership with the National Geographic Society and the World Resources Institute.
+- **Base maps:** © OpenStreetMap contributors, © CARTO; satellite base imagery © Esri.
 
-```bash
-pnpm --filter @workspace/sentrascope run dev
-```
+## License
 
-Open `http://localhost:5173`.
-
-## Useful Commands
-
-```bash
-pnpm run typecheck
-pnpm run build
-pnpm --filter @workspace/api-spec run codegen
-pnpm --filter @workspace/db run push
-```
-
-## Email Verification
-
-Signup creates an account and sends a verification link through Brevo. If Brevo rejects the email, the app now shows a delivery warning on the verification page and the backend logs the Brevo status/body.
-
-Common Brevo checks:
-
-- `BREVO_API_KEY` is active.
-- `BREVO_FROM_EMAIL` is verified in Brevo.
-- The sender domain is verified if using a custom domain.
-- Transactional email is enabled on the Brevo account.
-- The recipient is not blocked or suppressed.
-
-## Troubleshooting
-
-If API data is missing, check that the corresponding service key is present in `.env`. The app will still run without optional data keys, but affected dashboard panels may show limited data.
-
-If database connection fails, verify `DATABASE_URL`. For local networks without IPv6 support, use a Supabase pooler connection string.
-
-If email verification fails, check the backend logs for `Brevo email send failed` and confirm the Brevo sender/API settings.
+[MIT](LICENSE)

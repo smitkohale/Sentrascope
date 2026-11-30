@@ -4,12 +4,6 @@
   "files": [],
   "references": [
     {
-      "path": "./database"
-    },
-    {
-      "path": "./shared/api-client-react"
-    },
-    {
       "path": "./shared/api-zod"
     }
   ]
