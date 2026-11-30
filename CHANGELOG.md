@@ -1,0 +1,35 @@
+# Changelog
+
+## 0.2.0 — Phase 0: real data only
+
+The goal of this release: every number on the site traces back to a named source or to code that computes it.
+
+### Removed values that weren't backed by data
+- Headline figures with no analysis behind them: "98.4% predictive precision", "78.4% NDBI accuracy", "1.2M+ hectares scanned" and the static km² / % figures on the urbanization pages.
+- Hardcoded per-state AQI values and the "threat level" computed from them.
+- "Noise" levels in dB, which came from a formula over made-up industrial scores. There is no public noise feed, so the layer is gone.
+- Heatmap intensities generated with `Math.random()`, and a trend sparkline generated from the current value.
+- The urbanization "simulated mode", including invented expansion zones next to real place names and a synthetic NDBI time series.
+- Formula estimates that silently replaced failed API calls (AQI, fire counts, UV).
+- Privacy and ethics copy describing infrastructure that doesn't exist (IoT sensors, "quantum-resistant" hashing, Indian data centres).
+
+### Fixed
+- Dynamic World class values: the mask used 4 and 6 as "flooded vegetation" and "shrub", but in Dynamic World 4 is crops and 6 is built. Land cover is now read from *before* the change, and the layer is described as land-cover change rather than "illegal encroachment".
+- Switched from `COPERNICUS/S2_SR` to `COPERNICUS/S2_SR_HARMONIZED` (newer scenes carry a +1000 offset in the old collection).
+- Areas are measured at 20 m (the SWIR band's resolution) instead of 200 m; the endpoint validates its inputs and reports how many scenes went into each composite.
+- Fire data comes from the FIRMS country endpoint, so it is India-only (a lat/lon rectangle also picked up neighbouring countries). A state with no detections now shows 0, not the all-India count.
+- WAQI no longer falls back to the `demo` token, which only ever returns Shanghai.
+- AQI categories now follow the US EPA scale that WAQI publishes; the UI says it is not India's NAQI.
+- Map attribution (OpenStreetMap, CARTO, Esri, Copernicus) is visible again.
+- Unknown `/api/*` paths return a JSON 404 instead of the HTML app.
+- `pnpm install --frozen-lockfile` works again (the lockfile was out of sync with the workspace overrides).
+
+### Removed features
+- Accounts, email verification, password reset, alert settings and scheduled report emails, along with the Supabase/Drizzle database. The dashboard is public. This also removed several security issues (a hardcoded JWT fallback secret, an endpoint any logged-in user could use to email every subscriber, and an unauthenticated cache-clearing endpoint).
+- The OpenUV and data.gov.in proxies (UV now comes from Open-Meteo; CPCB data moves to the Phase 1 pipeline).
+- Client-side event logging and IP addresses in server logs.
+
+### Cleanup
+- Deleted about 50 unused UI components, the unused generated React Query client and the packages only they needed (535 → 376 resolved packages).
+- Upgraded react-leaflet to v5, which supports React 19.
+- Added an MIT `LICENSE` file to match `package.json`.
