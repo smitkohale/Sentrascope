@@ -1,0 +1,168 @@
+version: 2
+
+models:
+  - name: fct_nagpur_daily
+    description: >
+      One row per IST date with Nagpur's PM2.5 and PM10 (mean of the stations with a valid
+      day), its weather, and confident, non-industrial fire detections around it by
+      distance band. NULL means unknown, never zero: fire counts are NULL until both UTC
+      days overlapping the IST date have been fetched, and upwind counts are NULL when
+      that day's weather is incomplete.
+    columns:
+      - name: date_ist
+        description: Calendar date in India Standard Time.
+        data_tests: [unique, not_null]
+      - name: pm25_mean_ugm3
+        description: Mean of the stations' valid 24-hour PM2.5 averages, µg/m³.
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 1000}
+      - name: pm25_stations
+        description: Number of stations with a valid PM2.5 day. Treat days with 1 station with care.
+        data_tests: [not_null]
+      - name: pm10_mean_ugm3
+        description: Mean of the stations' valid 24-hour PM10 averages, µg/m³.
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 2000}
+      - name: pm10_stations
+        description: Number of stations with a valid PM10 day.
+        data_tests: [not_null]
+      - name: temperature_mean_c
+        description: Mean 2 m air temperature, °C (ERA5-based, Open-Meteo).
+      - name: temperature_min_c
+        description: Lowest hourly 2 m temperature, °C.
+      - name: temperature_max_c
+        description: Highest hourly 2 m temperature, °C.
+      - name: relative_humidity_mean_pct
+        description: Mean 2 m relative humidity, %.
+      - name: precipitation_mm
+        description: Total precipitation over the day, mm.
+      - name: wind_speed_mean_ms
+        description: Mean 10 m wind speed, m/s.
+      - name: wind_from_deg
+        description: Direction the day's mean wind came from, degrees clockwise from north.
+      - name: wind_steadiness
+        description: 1 = wind held one direction all day; near 0 = variable, so upwind counts mean little.
+      - name: fires_known
+        description: True when both UTC days overlapping this IST date have been fetched from FIRMS.
+        data_tests: [not_null]
+      - name: fires_0_100km
+        description: Confident, non-industrial VIIRS detections 0 to 100 km from Zero Mile.
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0}
+      - name: fires_100_300km
+        description: Same, 100 to 300 km.
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0}
+      - name: fires_300_500km
+        description: Same, 300 to 500 km.
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0}
+      - name: fires_upwind_500km
+        description: Detections within 500 km whose bearing from Nagpur is within 45° of the day's wind direction.
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0}
+      - name: frp_sum_500km_mw
+        description: Total fire radiative power of those detections, MW. A rough proxy for how much is burning.
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0}
+      - name: static_detections_excluded
+        description: Confident detections left out because they fall in a cell flagged as a fixed heat source.
+
+  - name: fct_fire_detections
+    description: Every VIIRS detection within 500 km of Nagpur, with distance, bearing and flags.
+    columns:
+      - name: detection_id
+        data_tests: [unique, not_null]
+      - name: distance_km
+        description: Great-circle distance from Zero Mile, km.
+        data_tests:
+          - not_null
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 500}
+      - name: bearing_from_nagpur_deg
+        description: Compass bearing from Zero Mile to the detection, degrees.
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 360}
+      - name: distance_band_km
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['0-100', '100-300', '300-500']
+      - name: is_confident
+        description: VIIRS confidence nominal or high.
+        data_tests: [not_null]
+      - name: is_likely_static
+        description: Falls in a cell treated as a fixed industrial heat source (see int_fires__static_cells).
+        data_tests: [not_null]
+      - name: is_upwind
+        description: Bearing within 45° of the day's wind direction. NULL when the day's weather is incomplete.
+
+  - name: dim_air_stations
+    description: CPCB reference monitors in and around Nagpur and how much usable data each has.
+    columns:
+      - name: location_id
+        description: OpenAQ location id.
+        data_tests: [unique, not_null]
+      - name: distance_from_zero_mile_km
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 50}
+
+unit_tests:
+  - name: fire_distance_bearing_and_upwind
+    description: >
+      A fire 1° of longitude east of Zero Mile is 103.7 km away at a bearing of 89.8°, so
+      with an east wind it is upwind. A fire due north is not. A fire 580 km away is
+      outside the study radius. Without that day's weather, upwind is unknown.
+    model: fct_fire_detections
+    given:
+      - input: ref('stg_firms__detections')
+        rows:
+          - {detection_id: east, latitude: 21.1458, longitude: 80.0882, date_ist: 2026-03-01, confidence: n, frp_mw: 5.0}
+          - {detection_id: north, latitude: 21.6458, longitude: 79.0882, date_ist: 2026-03-01, confidence: h, frp_mw: 2.0}
+          - {detection_id: far_west, latitude: 21.1458, longitude: 73.5, date_ist: 2026-03-01, confidence: n, frp_mw: 9.0}
+          - {detection_id: southwest, latitude: 19.0, longitude: 77.0, date_ist: 2026-03-02, confidence: l, frp_mw: 1.0}
+      - input: ref('int_fires__static_cells')
+        rows: []
+      - input: ref('int_weather__daily')
+        rows:
+          - {date_ist: 2026-03-01, is_complete: true, wind_from_deg: 90.0}
+    expect:
+      rows:
+        - {detection_id: east, distance_km: 103.7, bearing_from_nagpur_deg: 89.8, distance_band_km: '100-300', is_confident: true, is_likely_static: false, is_upwind: true}
+        - {detection_id: north, distance_km: 55.6, bearing_from_nagpur_deg: 0.0, distance_band_km: '0-100', is_confident: true, is_likely_static: false, is_upwind: false}
+        - {detection_id: southwest, distance_km: 323.2, bearing_from_nagpur_deg: 222.8, distance_band_km: '300-500', is_confident: false, is_likely_static: false, is_upwind: null}
+
+  - name: fire_counts_are_unknown_until_both_utc_days_are_fetched
+    description: >
+      IST 1 March starts at 18:30 UTC on 28 February, which wasn't fetched, so its counts
+      are NULL. IST 2 March has both UTC days, so its counts are real, including zeros.
+    model: fct_nagpur_daily
+    given:
+      - input: ref('int_air__station_daily')
+        rows: []
+      - input: ref('stg_firms__coverage')
+        rows:
+          - {acq_date_utc: 2026-03-01}
+          - {acq_date_utc: 2026-03-02}
+      - input: ref('fct_fire_detections')
+        rows:
+          - {detection_id: a, date_ist: 2026-03-02, distance_band_km: '0-100', frp_mw: 3.0, is_confident: true, is_likely_static: false, is_upwind: true}
+          - {detection_id: b, date_ist: 2026-03-02, distance_band_km: '0-100', frp_mw: 8.0, is_confident: true, is_likely_static: true, is_upwind: true}
+          - {detection_id: c, date_ist: 2026-03-02, distance_band_km: '100-300', frp_mw: 1.0, is_confident: false, is_likely_static: false, is_upwind: false}
+      - input: ref('int_weather__daily')
+        rows:
+          - {date_ist: 2026-03-01, is_complete: true, wind_from_deg: 90.0}
+          - {date_ist: 2026-03-02, is_complete: true, wind_from_deg: 90.0}
+    expect:
+      rows:
+        - {date_ist: 2026-03-01, fires_known: false, fires_0_100km: null, fires_100_300km: null, fires_upwind_500km: null, frp_sum_500km_mw: null, static_detections_excluded: null}
+        - {date_ist: 2026-03-02, fires_known: true, fires_0_100km: 1, fires_100_300km: 0, fires_upwind_500km: 1, frp_sum_500km_mw: 3.0, static_detections_excluded: 1}

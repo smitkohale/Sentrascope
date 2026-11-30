@@ -52,3 +52,19 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+# Python pipeline and dbt
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+transform/target/
+transform/logs/
+transform/dbt_packages/
+transform/.user.yml
+pipeline/build/
+*.duckdb
+*.duckdb.wal
+# Local data directory (the real data lives on the `data` branch)
+/data/

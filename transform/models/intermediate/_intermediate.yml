@@ -1,0 +1,179 @@
+version: 2
+
+models:
+  - name: int_air__hourly_qc
+    description: >
+      Hourly PM2.5 and PM10 values with quality flags. is_valid is true only when the value
+      is present, positive, plausible (PM2.5 at most 1000 and PM10 at most 2000 µg/m³) and
+      not part of a run of stuck_run_hours or more identical readings.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [sensor_id, hour_start_utc]
+    columns:
+      - name: is_valid
+        data_tests: [not_null]
+
+  - name: int_air__station_daily
+    description: >
+      24-hour mean per station, pollutant and IST date. daily_mean_ugm3 is NULL unless the
+      day has at least min_valid_hours_air (16) valid hours, the CPCB rule.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [location_id, parameter, date_ist]
+    columns:
+      - name: hours_valid
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 25}
+      - name: daily_mean_ugm3
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 2000}
+
+  - name: int_weather__daily
+    description: Daily weather at Nagpur, with the wind direction averaged as a vector.
+    columns:
+      - name: date_ist
+        data_tests: [unique, not_null]
+      - name: wind_from_deg
+        description: Direction the day's mean wind vector came from, 0 to under 360, clockwise from north.
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 359.95}
+      - name: wind_steadiness
+        description: Mean vector length over mean speed. 1 = steady direction; near 0 = variable.
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 1}
+
+  - name: int_fires__static_cells
+    description: >
+      About 2 km grid cells treated as fixed heat sources (industry) rather than fires:
+      FIRMS labelled them static, or they had detections in static_min_months or more of
+      the 12 calendar months.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [cell_y, cell_x]
+
+unit_tests:
+  - name: stuck_and_out_of_range_hours_are_invalid
+    description: >
+      Seven identical readings in a row are a stuck instrument; a negative value, a
+      1500 µg/m³ PM2.5 value and a missing value are also invalid. Only hour 7 survives.
+    model: int_air__hourly_qc
+    given:
+      - input: ref('stg_openaq__hours')
+        format: sql
+        rows: |
+          select
+              1::bigint as location_id,
+              11::bigint as sensor_id,
+              'pm25' as parameter,
+              'µg/m³' as units,
+              timestamp '2026-01-01 00:00:00' + to_hours(i) as hour_start_utc,
+              timestamp '2026-01-01 05:30:00' + to_hours(i) as hour_start_ist,
+              date '2026-01-01' as date_ist,
+              case when i < 7 then 55.0 when i = 7 then 60.0 when i = 8 then -3.0 when i = 9 then 1500.0 end::double
+                  as value,
+              null::bigint as observed_count,
+              null::bigint as expected_count,
+              null::double as percent_complete
+          from range(11) as t(i)
+    expect:
+      rows:
+        - {hour_start_utc: "2026-01-01 00:00:00", flag_stuck: true, is_valid: false}
+        - {hour_start_utc: "2026-01-01 01:00:00", flag_stuck: true, is_valid: false}
+        - {hour_start_utc: "2026-01-01 02:00:00", flag_stuck: true, is_valid: false}
+        - {hour_start_utc: "2026-01-01 03:00:00", flag_stuck: true, is_valid: false}
+        - {hour_start_utc: "2026-01-01 04:00:00", flag_stuck: true, is_valid: false}
+        - {hour_start_utc: "2026-01-01 05:00:00", flag_stuck: true, is_valid: false}
+        - {hour_start_utc: "2026-01-01 06:00:00", flag_stuck: true, is_valid: false}
+        - {hour_start_utc: "2026-01-01 07:00:00", flag_stuck: false, is_valid: true}
+        - {hour_start_utc: "2026-01-01 08:00:00", flag_stuck: false, is_valid: false}
+        - {hour_start_utc: "2026-01-01 09:00:00", flag_stuck: false, is_valid: false}
+        - {hour_start_utc: "2026-01-01 10:00:00", flag_stuck: false, is_valid: false}
+
+  - name: daily_mean_needs_16_valid_hours
+    description: A station-day with 16 valid hours gets a mean; one with 15 stays NULL.
+    model: int_air__station_daily
+    given:
+      - input: ref('int_air__hourly_qc')
+        format: sql
+        rows: |
+          select
+              1::bigint as location_id, 11::bigint as sensor_id, 'pm25' as parameter, 'µg/m³' as units,
+              timestamp '2026-01-01 00:00:00' + to_hours(i) as hour_start_utc,
+              timestamp '2026-01-01 05:30:00' + to_hours(i) as hour_start_ist,
+              date '2026-01-01' as date_ist,
+              (40 + i)::double as value, 100.0::double as percent_complete,
+              false as flag_missing, false as flag_non_positive, false as flag_implausible, false as flag_stuck,
+              true as is_valid
+          from range(16) as t(i)
+          union all
+          select
+              2::bigint, 21::bigint, 'pm25', 'µg/m³',
+              timestamp '2026-01-01 00:00:00' + to_hours(i),
+              timestamp '2026-01-01 05:30:00' + to_hours(i),
+              date '2026-01-01',
+              (40 + i)::double, 100.0::double,
+              false, false, false, false,
+              true
+          from range(15) as t(i)
+    expect:
+      rows:
+        - {location_id: 1, parameter: pm25, date_ist: 2026-01-01, hours_valid: 16, is_valid_day: true, daily_mean_ugm3: 47.5}
+        - {location_id: 2, parameter: pm25, date_ist: 2026-01-01, hours_valid: 15, is_valid_day: false, daily_mean_ugm3: null}
+
+  - name: wind_direction_is_a_vector_mean
+    description: Winds from 350° and 10° average to 0° (north), not 180°.
+    model: int_weather__daily
+    given:
+      - input: ref('stg_weather__hourly')
+        rows:
+          - {time_ist: "2026-01-01 00:00:00", date_ist: 2026-01-01, temperature_c: 20.0, precipitation_mm: 0.0, wind_speed_ms: 2.0, wind_from_deg: 350.0}
+          - {time_ist: "2026-01-01 01:00:00", date_ist: 2026-01-01, temperature_c: 22.0, precipitation_mm: 1.5, wind_speed_ms: 2.0, wind_from_deg: 10.0}
+    expect:
+      rows:
+        - {date_ist: 2026-01-01, hours_reported: 2, is_complete: false, temperature_mean_c: 21.0, precipitation_mm: 1.5, wind_from_deg: 0.0, wind_steadiness: 0.98}
+
+  - name: opposing_winds_have_zero_steadiness
+    description: Equal winds from 90° and 270° cancel out, so the daily direction is meaningless.
+    model: int_weather__daily
+    given:
+      - input: ref('stg_weather__hourly')
+        rows:
+          - {time_ist: "2026-01-02 00:00:00", date_ist: 2026-01-02, temperature_c: 20.0, wind_speed_ms: 2.0, wind_from_deg: 90.0}
+          - {time_ist: "2026-01-02 01:00:00", date_ist: 2026-01-02, temperature_c: 20.0, wind_speed_ms: 2.0, wind_from_deg: 270.0}
+    expect:
+      rows:
+        - {date_ist: 2026-01-02, wind_speed_mean_ms: 2.0, wind_steadiness: 0.0}
+
+  - name: static_sources_need_six_calendar_months_or_a_static_label
+    description: >
+      A cell burning in six different months is flagged. A cell with five calendar months
+      is not, even though one month repeats across two years. A single detection that
+      FIRMS labelled as a static source (type 2) is flagged.
+    model: int_fires__static_cells
+    given:
+      - input: ref('stg_firms__detections')
+        rows:
+          - {latitude: 21.501, longitude: 79.501, date_ist: 2026-01-15}
+          - {latitude: 21.502, longitude: 79.502, date_ist: 2026-02-15}
+          - {latitude: 21.503, longitude: 79.503, date_ist: 2026-03-15}
+          - {latitude: 21.501, longitude: 79.501, date_ist: 2026-04-15}
+          - {latitude: 21.501, longitude: 79.501, date_ist: 2026-05-15}
+          - {latitude: 21.501, longitude: 79.501, date_ist: 2026-06-15}
+          - {latitude: 20.101, longitude: 78.301, date_ist: 2025-04-10}
+          - {latitude: 20.101, longitude: 78.301, date_ist: 2026-04-10}
+          - {latitude: 20.101, longitude: 78.301, date_ist: 2026-03-01}
+          - {latitude: 20.101, longitude: 78.301, date_ist: 2026-05-01}
+          - {latitude: 20.101, longitude: 78.301, date_ist: 2026-10-01}
+          - {latitude: 20.101, longitude: 78.301, date_ist: 2026-11-01}
+          - {latitude: 19.501, longitude: 80.501, date_ist: 2026-04-02, fire_type: 2}
+    expect:
+      rows:
+        - {cell_y: 1075, cell_x: 3975, calendar_months: 6, labelled_static: false}
+        - {cell_y: 975, cell_x: 4025, calendar_months: 1, labelled_static: true}
