@@ -8,7 +8,9 @@ const router: IRouter = Router();
 
 const TTL_MS = 30 * 60 * 1000;
 const COUNTRY = "IND";
-const DEFAULT_SOURCES = ["VIIRS_SNPP_NRT", "VIIRS_NOAA20_NRT", "MODIS_NRT"] as const;
+// Suomi NPP stopped producing data on 2026-11-02, so VIIRS on NOAA-20 is primary.
+// The fallbacks are only tried if a request fails, never because a result is empty.
+const DEFAULT_SOURCES = ["VIIRS_NOAA20_NRT", "VIIRS_NOAA21_NRT", "MODIS_NRT"] as const;
 
 /** Splits FIRMS CSV into rows keyed by header. FIRMS fields contain no quoted commas. */
 function parseCsv(text: string): Record<string, string>[] {

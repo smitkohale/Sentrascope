@@ -11,7 +11,7 @@ Environmental data for India, with the source on every number: live air quality,
 | Layer | Source | What you see | Limits |
 | --- | --- | --- | --- |
 | Air quality | [WAQI](https://aqicn.org/) API (republishes CPCB and other agencies) | AQI at the station nearest the map centre, with its name, distance and reading time | US EPA AQI scale, not India's NAQI. The nearest station can be far away. |
-| Active fires | [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/) near-real-time (VIIRS S-NPP, then NOAA-20, then MODIS) | India-only detections from the last 7 days, coloured by fire radiative power | Misses small fires and fires under cloud or smoke. Gas flares and industrial heat show up too. State views use a rough bounding box. |
+| Active fires | [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/) near-real-time (VIIRS on NOAA-20, then NOAA-21, then MODIS) | India-only detections from the last 7 days, coloured by fire radiative power | Misses small fires and fires under cloud or smoke. Gas flares and industrial heat show up too. State views use a rough bounding box. |
 | UV index | [Open-Meteo](https://open-meteo.com/) forecast API | Current and today's peak UV at the map centre | A model estimate, not a sensor reading. |
 | Urban growth (Nagpur) | Sentinel-2 surface reflectance and Google Dynamic World on Earth Engine | Built-up gain between two dates, and how much of it was on former tree cover, water or scrub | Not yet validated. Dry bare soil can look built-up. Dates in different seasons produce false change. |
 

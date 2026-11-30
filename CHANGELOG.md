@@ -18,6 +18,7 @@ The goal of this release: every number on the site traces back to a named source
 - Switched from `COPERNICUS/S2_SR` to `COPERNICUS/S2_SR_HARMONIZED` (newer scenes carry a +1000 offset in the old collection).
 - Areas are measured at 20 m (the SWIR band's resolution) instead of 200 m; the endpoint validates its inputs and reports how many scenes went into each composite.
 - Fire data comes from the FIRMS country endpoint, so it is India-only (a lat/lon rectangle also picked up neighbouring countries). A state with no detections now shows 0, not the all-India count.
+- Fire data now comes from VIIRS on NOAA-20 (then NOAA-21, then MODIS). The old code asked for Suomi NPP first, and Suomi NPP stopped producing data on 2 November 2026, so it could have reported "0 fires".
 - WAQI no longer falls back to the `demo` token, which only ever returns Shanghai.
 - AQI categories now follow the US EPA scale that WAQI publishes; the UI says it is not India's NAQI.
 - Map attribution (OpenStreetMap, CARTO, Esri, Copernicus) is visible again.

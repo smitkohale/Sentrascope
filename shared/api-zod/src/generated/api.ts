@@ -83,7 +83,7 @@ export const getThermalFiresQueryDayRangeMax = 10;
 
 
 export const GetThermalFiresQueryParams = zod.object({
-  "source": zod.enum(['VIIRS_SNPP_NRT', 'MODIS_NRT', 'VIIRS_NOAA20_NRT']).optional(),
+  "source": zod.enum(['VIIRS_NOAA20_NRT', 'VIIRS_NOAA21_NRT', 'MODIS_NRT']).optional(),
   "dayRange": zod.coerce.number().min(1).max(getThermalFiresQueryDayRangeMax).default(getThermalFiresQueryDayRangeDefault)
 })
 

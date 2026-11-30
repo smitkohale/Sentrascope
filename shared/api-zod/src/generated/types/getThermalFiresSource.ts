@@ -10,7 +10,7 @@ export type GetThermalFiresSource = typeof GetThermalFiresSource[keyof typeof Ge
 
 
 export const GetThermalFiresSource = {
-  VIIRS_SNPP_NRT: 'VIIRS_SNPP_NRT',
-  MODIS_NRT: 'MODIS_NRT',
   VIIRS_NOAA20_NRT: 'VIIRS_NOAA20_NRT',
+  VIIRS_NOAA21_NRT: 'VIIRS_NOAA21_NRT',
+  MODIS_NRT: 'MODIS_NRT',
 } as const;
