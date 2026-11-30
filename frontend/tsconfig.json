@@ -13,10 +13,5 @@
     "paths": {
       "@/*": ["./src/*"]
     }
-  },
-  "references": [
-    {
-      "path": "../shared/api-client-react"
-    }
-  ]
+  }
 }

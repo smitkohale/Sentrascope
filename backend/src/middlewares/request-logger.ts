@@ -1,8 +1,10 @@
 import pinoHttp from "pino-http";
 import { logger } from "../lib/logger.js";
 
-const SKIP_PATHS = new Set(["/api/healthz", "/api/logs/event"]);
+const SKIP_PATHS = new Set(["/api/healthz"]);
 
+// Logs method, path and status only. Client IPs are deliberately not logged
+// (the rate limiter still sees them in memory). See the privacy page.
 export const requestLogger = pinoHttp({
   logger,
   autoLogging: {
@@ -26,10 +28,6 @@ export const requestLogger = pinoHttp({
       return {
         method: req.method,
         url: req.url,
-        ip:
-          (req.headers?.["x-forwarded-for"] as string)
-            ?.split(",")[0]
-            ?.trim() ?? req.socket?.remoteAddress,
       };
     },
     res(res) {

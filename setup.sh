@@ -27,10 +27,8 @@ info "Node.js $(node -v) ✓  pnpm $(pnpm -v) ✓"
 if [ ! -f .env ]; then
   info "Creating .env from .env.example..."
   cp .env.example .env
-  warn "IMPORTANT: Open .env and fill in your Supabase DATABASE_URL before starting the app."
-  warn "  Get it from: Supabase dashboard → Project Settings → Database → Connection string → URI"
-  warn "  Required: DATABASE_URL, SESSION_SECRET"
-  warn "  Optional: WAQI_API_TOKEN, NASA_FIRMS_MAP_KEY, OPENUV_API_KEY, BREVO_API_KEY"
+  warn "All data-source keys are optional. Add WAQI_API_TOKEN, NASA_FIRMS_MAP_KEY and the"
+  warn "Earth Engine values to .env to light up each panel (see README)."
 else
   info ".env already exists — skipping copy."
 fi
@@ -39,16 +37,8 @@ fi
 info "Installing dependencies..."
 pnpm install
 
-# ── Build libs & run codegen ──────────────────────────────────────────────────
 info "Building shared libraries..."
 pnpm run typecheck:libs
-
-info "Running API codegen..."
-pnpm --filter @workspace/api-spec run codegen
-
-# ── Supabase schema ───────────────────────────────────────────────────────────
-info "Next step: open Supabase dashboard → SQL Editor → New query, paste the contents of database/supabase-init.sql, and click Run."
-info "  This creates the users and alert_settings tables (idempotent — safe to re-run)."
 
 echo ""
 info "✅ Setup complete! Start the app with:"
@@ -60,5 +50,3 @@ echo "  # Terminal 2 — Frontend:"
 echo "  pnpm --filter @workspace/sentrascope run dev"
 echo ""
 echo "  Then open http://localhost:5173 in your browser."
-echo ""
-warn "Make sure .env has DATABASE_URL and SESSION_SECRET filled in."

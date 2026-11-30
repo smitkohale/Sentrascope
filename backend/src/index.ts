@@ -20,21 +20,10 @@ if (Number.isNaN(port) || port <= 0) {
 }
 
 async function start() {
-  const [{ default: app, logger }, { startReportScheduler }] = await Promise.all([
-    import("./app.js"),
-    import("./lib/report-scheduler.js"),
-  ]);
-
-  // Schema is owned by Supabase. See database/supabase-init.sql — run it once
-  // in the Supabase SQL editor. The backend just connects to the live DB.
+  const { default: app, logger } = await import("./app.js");
 
   app.listen(port, () => {
     logger.info({ port }, "server listening");
-    try {
-      startReportScheduler();
-    } catch (err) {
-      logger.warn({ err: (err as Error).message }, "report scheduler not started");
-    }
   });
 }
 
