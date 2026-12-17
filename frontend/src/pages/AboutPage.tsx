@@ -15,7 +15,7 @@ const LAYERS = [
     icon: Flame,
     title: "Active fires",
     href: "/dashboard",
-    source: "NASA FIRMS near-real-time feed (VIIRS on Suomi NPP, falling back to NOAA-20 or MODIS)",
+    source: "NASA FIRMS near-real-time feed (VIIRS on NOAA-20, falling back to NOAA-21 or MODIS)",
     updates: "A few hours after each satellite pass; cached for 30 minutes",
     limits: "Misses small fires and fires under cloud or thick smoke. Gas flares and industrial heat show up too. State views use a rough bounding box, not the state border.",
   },

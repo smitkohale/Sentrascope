@@ -1,0 +1,8 @@
+sentrascope:
+  target: default
+  outputs:
+    default:
+      type: duckdb
+      # The warehouse is rebuilt from raw/ on every run, so it can live anywhere temporary.
+      path: "{{ env_var('SENTRASCOPE_WAREHOUSE', 'warehouse.duckdb') }}"
+      threads: 4

@@ -2,7 +2,7 @@
 
 Environmental data for India, with the source on every number: live air quality, fire and UV layers on a map, and a Sentinel-2 analysis of urban growth in Nagpur district.
 
-**Status:** work in progress. Phase 0 (every displayed number traced to a source, plus a cleanup) is done; the data pipeline and analyses come next. See the [roadmap](#roadmap) and [CHANGELOG](CHANGELOG.md).
+**Status:** work in progress. Phase 0 (every displayed number traced to a source, plus a cleanup) is done. Phase 1, a daily data pipeline for the Nagpur region, is built and tested and starts collecting once its API keys are added. See the [roadmap](#roadmap) and [CHANGELOG](CHANGELOG.md).
 
 **Live demo:** [sentrascope.onrender.com](https://sentrascope.onrender.com). It's on a free tier, so the first visit after a quiet spell takes about a minute to wake up.
 
@@ -11,7 +11,7 @@ Environmental data for India, with the source on every number: live air quality,
 | Layer | Source | What you see | Limits |
 | --- | --- | --- | --- |
 | Air quality | [WAQI](https://aqicn.org/) API (republishes CPCB and other agencies) | AQI at the station nearest the map centre, with its name, distance and reading time | US EPA AQI scale, not India's NAQI. The nearest station can be far away. |
-| Active fires | [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/) near-real-time (VIIRS S-NPP, then NOAA-20, then MODIS) | India-only detections from the last 7 days, coloured by fire radiative power | Misses small fires and fires under cloud or smoke. Gas flares and industrial heat show up too. State views use a rough bounding box. |
+| Active fires | [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/) near-real-time (VIIRS on NOAA-20, then NOAA-21, then MODIS) | India-only detections from the last 7 days, coloured by fire radiative power | Misses small fires and fires under cloud or smoke. Gas flares and industrial heat show up too. State views use a rough bounding box. |
 | UV index | [Open-Meteo](https://open-meteo.com/) forecast API | Current and today's peak UV at the map centre | A model estimate, not a sensor reading. |
 | Urban growth (Nagpur) | Sentinel-2 surface reflectance and Google Dynamic World on Earth Engine | Built-up gain between two dates, and how much of it was on former tree cover, water or scrub | Not yet validated. Dry bare soil can look built-up. Dates in different seasons produce false change. |
 
@@ -39,7 +39,15 @@ backend/           Express API in TypeScript: proxies WAQI and NASA FIRMS (with 
                    rate limits) and runs the Earth Engine analysis
 shared/api-spec/   OpenAPI spec for the health, config, air-quality and fires endpoints
 shared/api-zod/    Zod schemas generated from the spec, used to validate requests and responses
+pipeline/          Python: daily ingestion of fires, CPCB air quality and weather into Parquet
+transform/         dbt project (DuckDB): cleans, joins and tests that data, one row per day
 ```
+
+### Data pipeline
+
+The live map answers "what's happening now". The [pipeline](pipeline/README.md) builds the history needed to ask "why": every day, a GitHub Actions job stores NASA FIRMS fire detections within 500 km of Nagpur, PM2.5 and PM10 from the city's CPCB stations (via OpenAQ) and ERA5 weather as Parquet on the [`data` branch](https://github.com/smitkohale/Sentrascope/tree/data), rebuilds a DuckDB warehouse with dbt, and publishes `nagpur_daily.csv` only if every data test passes.
+
+The modelling decisions are written down and tested: the CPCB 16-hour rule for daily averages, stuck-sensor and range checks, vector-averaged wind for "upwind" fires, excluding industrial heat sources from fire counts, and keeping "unknown" separate from "zero". Details, a data dictionary and the limitations are in [`pipeline/README.md`](pipeline/README.md).
 
 ### Urban growth method
 
@@ -84,10 +92,12 @@ pnpm --filter @workspace/api-spec run codegen    # regenerate Zod schemas after 
 
 In production (`NODE_ENV=production`), the API also serves the built frontend from `frontend/dist/public`.
 
+The data pipeline is Python (3.11+) and runs separately; see [`pipeline/README.md`](pipeline/README.md#run-it-yourself).
+
 ## Roadmap
 
 - [x] **Phase 0: real data only.** Removed values that weren't backed by data, fixed the Earth Engine method, dropped accounts and the database, deleted dead code. Details in the [CHANGELOG](CHANGELOG.md).
-- [ ] **Phase 1: a pipeline with history.** A scheduled Python job (GitHub Actions) that stores daily NASA FIRMS, CPCB station and ERA5 weather data for the Nagpur region as Parquet, models it with DuckDB and dbt (with data tests), and exports static JSON for the site.
+- [ ] **Phase 1: a pipeline with history.** A scheduled Python job (GitHub Actions) that stores daily NASA FIRMS, CPCB station and ERA5 weather data for the Nagpur region as Parquet, models it with DuckDB and dbt (with data tests), and exports static files for the site. *Built and tested; daily collection starts once the API keys are added and it's merged.*
 - [ ] **Phase 2: findings.** (a) How much regional crop and forest fires add to Nagpur's PM2.5, controlling for weather, season and Diwali. (b) A yearly 2018–2025 built-up map for Nagpur with a stratified accuracy assessment and area estimates with confidence intervals.
 - [ ] **Phase 3: ship.** Static hosting with no cold starts, a demo GIF, a write-up of the findings, and the cleaned dataset published openly.
 
@@ -101,7 +111,8 @@ Found a number that looks wrong? Please [open an issue](https://github.com/smitk
 
 - **WAQI (World Air Quality Index):** free API for non-commercial use; readings originate from CPCB and other agencies, credited next to each reading.
 - **NASA FIRMS:** fire detections from NASA's Fire Information for Resource Management System (LANCE), part of NASA ESDIS.
-- **Open-Meteo:** UV forecasts, CC BY 4.0.
+- **Open-Meteo:** UV forecasts and historical weather, CC BY 4.0. The historical data contains modified Copernicus Climate Change Service information (ERA5).
+- **OpenAQ:** CPCB station data used by the pipeline is retrieved through the OpenAQ API; credit both OpenAQ and CPCB when reusing it.
 - **Copernicus Sentinel-2:** contains modified Copernicus Sentinel data, processed in Google Earth Engine.
 - **Google Dynamic World:** CC BY 4.0; produced by Google in partnership with the National Geographic Society and the World Resources Institute.
 - **Base maps:** © OpenStreetMap contributors, © CARTO; satellite base imagery © Esri.

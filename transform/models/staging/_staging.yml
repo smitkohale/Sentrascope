@@ -1,0 +1,87 @@
+version: 2
+
+models:
+  - name: stg_firms__detections
+    description: One row per fire detection, SP preferred over NRT for each UTC day.
+    columns:
+      - name: detection_id
+        description: Hash of source, position, date, time and satellite.
+        data_tests: [unique, not_null]
+      - name: latitude
+        data_tests:
+          - not_null
+          - accepted_range:
+              arguments: {min_value: 16.5, max_value: 26.0}
+      - name: longitude
+        data_tests:
+          - not_null
+          - accepted_range:
+              arguments: {min_value: 74.0, max_value: 84.5}
+      - name: acquired_at_utc
+        data_tests: [not_null]
+      - name: frp_mw
+        description: Fire radiative power in megawatts.
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0}
+
+  - name: stg_firms__coverage
+    description: UTC days fetched from FIRMS, with or without detections.
+    columns:
+      - name: acq_date_utc
+        data_tests: [unique, not_null]
+
+  - name: stg_openaq__hours
+    description: Hourly mean per sensor (UTC and Asia/Kolkata timestamps).
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [sensor_id, hour_start_utc]
+    columns:
+      - name: sensor_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_openaq__locations')
+                field: sensor_id
+      - name: parameter
+        data_tests: [not_null]
+
+  - name: stg_openaq__locations
+    description: Reference monitors and their PM sensors.
+    columns:
+      - name: sensor_id
+        data_tests: [unique, not_null]
+      - name: location_id
+        data_tests: [not_null]
+
+  - name: stg_weather__hourly
+    description: Hourly weather at Nagpur.
+    columns:
+      - name: time_ist
+        data_tests: [unique, not_null]
+      - name: temperature_c
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: -5, max_value: 55}
+      - name: relative_humidity_pct
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 100}
+      - name: precipitation_mm
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0}
+      - name: wind_from_deg
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 360}
+      - name: cloud_cover_pct
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 100}
+      - name: boundary_layer_height_m
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 6000}

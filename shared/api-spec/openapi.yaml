@@ -107,7 +107,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [VIIRS_SNPP_NRT, MODIS_NRT, VIIRS_NOAA20_NRT]
+            enum: [VIIRS_NOAA20_NRT, VIIRS_NOAA21_NRT, MODIS_NRT]
         - name: dayRange
           in: query
           schema:
