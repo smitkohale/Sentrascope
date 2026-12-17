@@ -1,6 +1,8 @@
 -- Fire detections within max_fire_distance_km of Nagpur, with their distance, bearing and
 -- distance band, and whether each lay upwind of the city that day (its bearing within
--- upwind_half_angle_deg of the direction the day's mean wind came from).
+-- upwind_half_angle_deg of the direction the day's mean wind came from) or downwind
+-- (within the same angle of the direction the wind blew towards). Downwind fires are a
+-- placebo: their smoke shouldn't reach Nagpur, so they shouldn't predict its PM2.5.
 
 with located as (
     select
@@ -40,6 +42,11 @@ select
         when w.is_complete and w.wind_from_deg is not null
             then {{ angle_diff_deg('n.bearing_deg_raw', 'w.wind_from_deg') }} <= {{ var('upwind_half_angle_deg') }}
     end as is_upwind,
+    case
+        when w.is_complete and w.wind_from_deg is not null
+            then {{ angle_diff_deg('n.bearing_deg_raw', '(w.wind_from_deg + 180) % 360') }}
+                <= {{ var('upwind_half_angle_deg') }}
+    end as is_downwind,
     n.daynight,
     n.satellite,
     n.firms_source

@@ -47,6 +47,10 @@ models:
         data_tests:
           - accepted_range:
               arguments: {min_value: 0, max_value: 1}
+      - name: boundary_layer_height_mean_m
+        description: Mean depth of the mixing layer over the day, m. Low values trap pollution near the ground.
+      - name: boundary_layer_height_max_m
+        description: Deepest the mixing layer got that day (usually mid-afternoon), m.
 
   - name: int_fires__static_cells
     description: >

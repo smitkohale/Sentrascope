@@ -41,7 +41,7 @@ On the `data` branch:
 | --- | --- | --- | --- |
 | [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/) | VIIRS 375 m active-fire detections from NOAA-20, in a box covering 500 km around Nagpur. Standard-processing (reprocessed) data replaces near-real-time data for a day once it exists. | NOAA-20 passes over around 01:30 and 13:30 local time. | `NASA_FIRMS_MAP_KEY` |
 | [OpenAQ](https://openaq.org/) v3 | Hourly PM2.5 and PM10 from CPCB reference monitors in the Nagpur area. Low-cost sensors are excluded. | Hourly averages, near real time. | `OPENAQ_API_KEY` |
-| [Open-Meteo](https://open-meteo.com/) historical API | Hourly temperature, humidity, precipitation and 10 m wind at Zero Mile, from ERA5-based reanalysis. | About five days behind. | none |
+| [Open-Meteo](https://open-meteo.com/) historical API | Hourly temperature, humidity, precipitation, 10 m wind, cloud cover and boundary-layer height at Zero Mile, from ERA5-based reanalysis. | About five days behind. | none |
 
 Suomi NPP stopped producing data on 2 November 2026, so the pipeline uses NOAA-20, which carries an identical VIIRS instrument in the same orbit.
 
@@ -58,6 +58,10 @@ Every rule below is in the dbt models, documented next to the SQL, and most have
 **Industrial heat is excluded.** Steel plants, kilns and flares show up as "fires" every month of the year, while crop and forest fires are seasonal. A grid cell of about 2 km with detections in at least 6 of the 12 calendar months, or labelled as a static source by FIRMS, is excluded from the counts. Those detections are counted separately so the exclusion stays visible. This heuristic needs a long history to work.
 
 **Upwind uses a vector mean wind.** Wind directions are averaged as vectors, since the plain average of 350° and 10° would be 180° instead of north. A fire is upwind if its bearing from Nagpur is within 45° of the direction the day's mean wind came from. A steadiness score (from 0 to 1) says whether the day's wind direction means anything.
+
+**Downwind fires are a built-in placebo.** Fires within 45° of the direction the wind blew *towards* are counted too. Their smoke shouldn't reach Nagpur, so if they "predict" Nagpur's PM2.5 as well as upwind fires do, the link is coming from something else, such as weather that both helps fires spread and traps pollution.
+
+**Mixing depth is recorded.** The boundary-layer height (how deep the air that pollution mixes into is) drives much of PM2.5's day-to-day swing, especially on calm winter nights, so it's kept as a control for Phase 2.
 
 **Empty means unknown, never zero.** Days with no data still get a row. Fire counts stay empty until both UTC days overlapping the IST date have been fetched, and upwind counts stay empty when that day's weather is incomplete.
 
@@ -76,9 +80,12 @@ Every rule below is in the dbt models, documented next to the SQL, and most have
 | `wind_speed_mean_ms` | m/s | Mean 10 m wind speed |
 | `wind_from_deg` | degrees | Direction the day's mean wind came from, clockwise from north |
 | `wind_steadiness` | 0–1 | 1 = one direction all day; near 0 = variable |
+| `cloud_cover_mean_pct` | % | Mean total cloud cover (cloud also hides fires from the satellite) |
+| `boundary_layer_height_mean_m`, `boundary_layer_height_max_m` | m | Mean and deepest mixing layer of the day |
 | `fires_known` | true/false | Both UTC days overlapping this date have been fetched |
 | `fires_0_100km`, `fires_100_300km`, `fires_300_500km` | count | Confident, non-industrial detections by distance from Zero Mile |
-| `fires_upwind_500km` | count | Those within 500 km whose bearing is within 45° of the wind direction |
+| `fires_upwind_500km` | count | Those within 500 km whose bearing is within 45° of the direction the wind came from |
+| `fires_downwind_500km` | count | Those within 45° of the direction the wind blew towards: the placebo |
 | `frp_sum_500km_mw` | MW | Total fire radiative power of those detections, a rough proxy for how much is burning |
 | `static_detections_excluded` | count | Confident detections left out as likely industrial heat |
 
@@ -91,7 +98,9 @@ Every intermediate table is described in the dbt YAML files under `transform/mod
 - **dbt data tests** on every model: uniqueness, ranges, accepted values, relationships, and checks that the distance bands add up to the detection-level table.
 - **dbt unit tests** for the logic that's easy to get wrong: stuck sensors, the 16-hour rule, circular wind averaging, the industrial-heat rule, distance and bearing, and "unknown" versus "zero" fire days.
 
-The test fixtures follow each API's documented response format with made-up values, since the APIs can't be called from the test environment. The first scheduled run is the check against the real services.
+- **Live API check** ([`live-check.yml`](../.github/workflows/live-check.yml)): every Monday, and on any pull request that touches the pipeline, the whole pipeline runs against the real APIs for the last few days, dbt tests included, without saving anything. It catches API changes before they break the daily job.
+
+The unit-test fixtures follow each API's documented response format with made-up values, so tests never depend on the network; the live check covers the real services.
 
 ## Run it yourself
 
@@ -109,6 +118,7 @@ sentrascope ingest --start 2026-11-01 --end 2026-11-07   # writes ./data/raw
 sentrascope transform                                     # builds ./warehouse.duckdb, runs all dbt tests
 sentrascope export                                        # writes ./data/exports
 sentrascope check                                         # exit code 1 if a source failed or is stale
+sentrascope summary                                       # Markdown table of the last run
 ```
 
 Without a key, that source is skipped and the others still run (weather needs no key). Run the tests with `pytest` from the `pipeline` directory. Explore the warehouse with any DuckDB client, for example `duckdb warehouse.duckdb "select * from fct_nagpur_daily"`.
@@ -141,6 +151,7 @@ pipeline/
     storage.py     Parquet layout: one file per source per day
     cli.py         sentrascope ingest | transform | export | check
     export.py      runs dbt, writes exports/
+    report.py      the Markdown summary shown on each Actions run
   tests/           unit tests, fixtures, generated APIs and the end-to-end test
   constraints.txt  exact dependency versions CI tests with
 transform/         dbt project: staging -> intermediate -> marts, macros, tests

@@ -20,14 +20,14 @@ intermediate/   the rules
 
 marts/          what gets exported
   fct_nagpur_daily          one row per IST date: PM, weather, fires by band and upwind
-  fct_fire_detections       each detection within 500 km, with distance, bearing and flags
+  fct_fire_detections       each detection within 500 km: distance, bearing, upwind/downwind, flags
   dim_air_stations          the CPCB monitors and their usable days
 ```
 
-Thresholds (the 16-hour rule, the stuck-sensor run length, the 500 km radius, the 45° upwind cone, the industrial-heat rule) are `vars` in [`dbt_project.yml`](dbt_project.yml), so each one is set in one place.
+Thresholds (the 16-hour rule, the stuck-sensor run length, the 500 km radius, the 45° upwind and downwind cones, the industrial-heat rule) are `vars` in [`dbt_project.yml`](dbt_project.yml), so each one is set in one place.
 
 ## Tests
 
 - Generic data tests in the `_*.yml` files next to each layer (`accepted_range` and `unique_combination` are defined in [`macros/generic_tests.sql`](macros/generic_tests.sql)).
-- Singular tests in [`tests/`](tests): fire bands reconcile with the detection table, upwind never exceeds the total, no future dates, and station days follow the 16-hour rule.
+- Singular tests in [`tests/`](tests): fire bands reconcile with the detection table, upwind plus downwind never exceeds the total, no future dates, and station days follow the 16-hour rule.
 - Unit tests in the same YAML files, with small hand-made inputs, for stuck sensors, the 16-hour rule, circular wind averaging, the industrial-heat rule, distance and bearing, and unknown versus zero fire days.

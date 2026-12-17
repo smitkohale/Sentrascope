@@ -3,11 +3,13 @@
 The planted values make the end-to-end test's expected numbers easy to check by hand:
 
 - Fires (UTC): one 103.7 km due east of Zero Mile at 08:12 on 30 Oct (13:42 IST), one
-  55.6 km due north at 20:06 on 29 Oct (01:36 IST on 30 Oct), one low-confidence fire,
-  and one 645 km away. With the wind from the east all day, only the east fire is upwind.
+  103.7 km due west at 08:15, one 55.6 km due north at 20:06 on 29 Oct (01:36 IST on
+  30 Oct), one low-confidence fire, and one 645 km away. With the wind from the east all
+  day, the east fire is upwind, the west fire downwind and the north fire neither.
 - Air: station A reports every hour; station B misses 00:00-11:00 UTC on 31 Oct, which
   leaves its IST 31 Oct with 12 valid hours, short of the 16 needed.
-- Weather: 24 hours a day, wind from 90° at 3 m/s.
+- Weather: 24 hours a day, wind from 90° at 3 m/s, so a fire due west is downwind.
+  The boundary layer is 300 m for the first 8 hours of each day and 1200 m after.
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ FIRMS_HEADER = (
 DETECTIONS = [
     # latitude, longitude, UTC date, UTC time, confidence, FRP (MW)
     (21.1458, 80.0882, "2026-10-30", "0812", "n", 4.0),
+    (21.1458, 78.0882, "2026-10-30", "0815", "n", 3.0),
     (21.6458, 79.0882, "2026-10-29", "2006", "h", 2.0),
     (19.0000, 77.0000, "2026-10-30", "0800", "l", 1.0),
     (24.9000, 83.9000, "2026-10-30", "0754", "n", 7.5),
@@ -108,6 +111,8 @@ def weather(url: str, params: dict) -> FakeResponse:
         "precipitation": [0.0] * n,
         "wind_speed_10m": [3.0] * n,
         "wind_direction_10m": [90] * n,
+        "cloud_cover": [20] * n,
+        "boundary_layer_height": [300.0 if i % 24 < 8 else 1200.0 for i in range(n)],
     }
     return FakeResponse(
         payload={

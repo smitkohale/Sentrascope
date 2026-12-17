@@ -14,6 +14,8 @@ def test_parses_local_times_and_keeps_nulls():
     assert rows[0]["time_local"] == datetime(2026, 11, 20, 0, 0)
     assert rows[0]["date_local"] == date(2026, 11, 20)
     assert rows[1]["wind_direction_10m"] == 61.0
+    assert rows[0]["boundary_layer_height"] == 145.0
+    assert rows[1]["cloud_cover"] == 30.0
     assert rows[2]["temperature_2m"] is None
     assert rows[0]["latitude"] == 21.125
 

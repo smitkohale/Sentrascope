@@ -51,6 +51,10 @@ WEATHER_HOURLY_VARIABLES = (
     "precipitation",
     "wind_speed_10m",
     "wind_direction_10m",
+    "cloud_cover",
+    # How deep the layer that pollution mixes into is: low on calm winter nights, which
+    # traps PM2.5 near the ground. A key control for the Phase 2 analysis.
+    "boundary_layer_height",
 )
 
 SOURCES = ("firms", "openaq", "weather")

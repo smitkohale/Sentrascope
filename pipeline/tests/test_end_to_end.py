@@ -13,6 +13,7 @@ import pytest
 
 from sentrascope_pipeline import cli, config
 from sentrascope_pipeline.export import run_export, run_transform
+from sentrascope_pipeline.report import summarize
 from sentrascope_pipeline.sources import firms, openaq, weather
 from tests import fake_apis
 from tests.helpers import REPO_ROOT, FakeClient
@@ -68,9 +69,9 @@ def test_fires_are_assigned_to_ist_dates_and_counted_by_band(built):
     day = daily["2026-10-30"]
     assert day["fires_known"] == "true"
     # The north fire was detected at 20:06 UTC on 29 Oct, which is already 30 Oct in India.
-    assert (day["fires_0_100km"], day["fires_100_300km"], day["fires_300_500km"]) == ("1", "1", "0")
-    assert day["fires_upwind_500km"] == "1"
-    assert float(day["frp_sum_500km_mw"]) == 6.0
+    assert (day["fires_0_100km"], day["fires_100_300km"], day["fires_300_500km"]) == ("1", "2", "0")
+    assert (day["fires_upwind_500km"], day["fires_downwind_500km"]) == ("1", "1")  # east and west fires
+    assert float(day["frp_sum_500km_mw"]) == 9.0  # 4 + 3 + 2 MW; the low-confidence fire is left out
     assert daily["2026-10-29"]["fires_0_100km"] == "0"
 
 
@@ -94,6 +95,10 @@ def test_weather_is_daily_and_null_where_missing(built):
     _, _, _, daily = built
     assert float(daily["2026-10-30"]["wind_from_deg"]) == 90.0
     assert float(daily["2026-10-30"]["wind_steadiness"]) == 1.0
+    # 8 hours at 300 m and 16 at 1200 m
+    assert float(daily["2026-10-30"]["boundary_layer_height_mean_m"]) == 900.0
+    assert float(daily["2026-10-30"]["boundary_layer_height_max_m"]) == 1200.0
+    assert float(daily["2026-10-30"]["cloud_cover_mean_pct"]) == 20.0
     assert daily["2026-11-04"]["temperature_mean_c"] == ""
 
 
@@ -109,3 +114,11 @@ def test_exports_and_status(built):
     assert status["sources"]["firms"]["latest_data_date"] == "2026-11-03"
     assert status["air_stations"] == 2
     assert cli.run_check(data_dir, today=date(2026, 11, 4)) == []
+
+
+def test_summary_shows_sources_and_recent_days(built):
+    data_dir, _, _, _ = built
+    text = summarize(data_dir, days=3)
+    assert "| firms | ok | 2026-11-03 |" in text
+    assert "Last 3 days of `nagpur_daily.csv` (8 rows in total)" in text
+    assert "| 2026-11-04 |" in text and "| 2026-11-01 |" not in text

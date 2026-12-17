@@ -29,6 +29,7 @@ fires as (
         count(*) filter (where not is_likely_static and distance_band_km = '100-300') as fires_100_300km,
         count(*) filter (where not is_likely_static and distance_band_km = '300-500') as fires_300_500km,
         count(*) filter (where not is_likely_static and is_upwind) as fires_upwind_500km,
+        count(*) filter (where not is_likely_static and is_downwind) as fires_downwind_500km,
         round(sum(frp_mw) filter (where not is_likely_static), 1) as frp_sum_500km_mw,
         count(*) filter (where is_likely_static) as static_detections_excluded
     from {{ ref('fct_fire_detections') }}
@@ -74,6 +75,9 @@ select
     case when weather.is_complete then weather.wind_speed_mean_ms end as wind_speed_mean_ms,
     case when weather.is_complete then weather.wind_from_deg end as wind_from_deg,
     case when weather.is_complete then weather.wind_steadiness end as wind_steadiness,
+    case when weather.is_complete then weather.cloud_cover_mean_pct end as cloud_cover_mean_pct,
+    case when weather.is_complete then weather.boundary_layer_height_mean_m end as boundary_layer_height_mean_m,
+    case when weather.is_complete then weather.boundary_layer_height_max_m end as boundary_layer_height_max_m,
 
     fire_coverage.date_ist is not null as fires_known,
     case when fire_coverage.date_ist is not null then coalesce(fires.fires_0_100km, 0) end as fires_0_100km,
@@ -83,6 +87,10 @@ select
         when fire_coverage.date_ist is not null and weather.is_complete
             then coalesce(fires.fires_upwind_500km, 0)
     end as fires_upwind_500km,
+    case
+        when fire_coverage.date_ist is not null and weather.is_complete
+            then coalesce(fires.fires_downwind_500km, 0)
+    end as fires_downwind_500km,
     case when fire_coverage.date_ist is not null then coalesce(fires.frp_sum_500km_mw, 0) end as frp_sum_500km_mw,
     case
         when fire_coverage.date_ist is not null then coalesce(fires.static_detections_excluded, 0)

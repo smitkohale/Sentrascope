@@ -68,6 +68,8 @@ WEATHER_HOURLY = pa.schema(
         ("precipitation", pa.float64()),  # mm in the hour
         ("wind_speed_10m", pa.float64()),  # m/s
         ("wind_direction_10m", pa.float64()),  # degrees, direction the wind comes FROM
+        ("cloud_cover", pa.float64()),  # % of the sky
+        ("boundary_layer_height", pa.float64()),  # m above ground
         ("latitude", pa.float64()),  # grid point actually used by Open-Meteo
         ("longitude", pa.float64()),
         ("ingested_at", pa.timestamp("us")),

@@ -131,6 +131,11 @@ jobs:
         working-directory: data
         run: git push origin HEAD:data
 
+      - name: Summary
+        if: ${{ !cancelled() && steps.ingest.outcome == 'success' }}
+        working-directory: code
+        run: sentrascope summary --data-dir ../data >> "$GITHUB_STEP_SUMMARY"
+
       - name: Fail if a source failed or its data is stale
         if: ${{ !cancelled() && steps.ingest.outcome == 'success' }}
         working-directory: code

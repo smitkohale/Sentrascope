@@ -10,6 +10,8 @@ with components as (
         relative_humidity_pct,
         precipitation_mm,
         wind_speed_ms,
+        cloud_cover_pct,
+        boundary_layer_height_m,
         -wind_speed_ms * sin(radians(wind_from_deg)) as u_ms,
         -wind_speed_ms * cos(radians(wind_from_deg)) as v_ms
     from {{ ref('stg_weather__hourly') }}
@@ -25,6 +27,9 @@ daily as (
         avg(relative_humidity_pct) as relative_humidity_mean_pct,
         sum(precipitation_mm) as precipitation_mm,
         avg(wind_speed_ms) as wind_speed_mean_ms,
+        avg(cloud_cover_pct) as cloud_cover_mean_pct,
+        avg(boundary_layer_height_m) as boundary_layer_height_mean_m,
+        max(boundary_layer_height_m) as boundary_layer_height_max_m,
         avg(u_ms) as u_mean_ms,
         avg(v_ms) as v_mean_ms
     from components
@@ -41,6 +46,9 @@ select
     round(relative_humidity_mean_pct, 1) as relative_humidity_mean_pct,
     round(precipitation_mm, 1) as precipitation_mm,
     round(wind_speed_mean_ms, 2) as wind_speed_mean_ms,
+    round(cloud_cover_mean_pct, 1) as cloud_cover_mean_pct,
+    round(boundary_layer_height_mean_m) as boundary_layer_height_mean_m,
+    round(boundary_layer_height_max_m) as boundary_layer_height_max_m,
     -- Round before taking the modulus so a direction of 359.99999 comes out as 0, not 360.
     (round(degrees(atan2(-u_mean_ms, -v_mean_ms)), 1) + 360) % 360 as wind_from_deg,
     case

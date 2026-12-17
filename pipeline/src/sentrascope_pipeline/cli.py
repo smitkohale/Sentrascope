@@ -1,4 +1,4 @@
-"""Command line: `sentrascope ingest | transform | export | check`."""
+"""Command line: `sentrascope ingest | transform | export | check | summary`."""
 
 from __future__ import annotations
 
@@ -121,6 +121,9 @@ def main(argv: list[str] | None = None) -> int:
     p_check = sub.add_parser("check", help="exit 1 if a source failed or its data is stale")
     p_check.add_argument("--data-dir", type=Path, default=Path("data"))
 
+    p_summary = sub.add_parser("summary", help="print a Markdown summary of the last run")
+    p_summary.add_argument("--data-dir", type=Path, default=Path("data"))
+
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -147,6 +150,12 @@ def main(argv: list[str] | None = None) -> int:
         if not args.warehouse.exists():
             parser.error(f"{args.warehouse} doesn't exist; run `sentrascope transform` first")
         run_export(args.data_dir, args.warehouse)
+        return 0
+
+    if args.command == "summary":
+        from .report import summarize
+
+        print(summarize(args.data_dir), end="")
         return 0
 
     problems = run_check(args.data_dir)
