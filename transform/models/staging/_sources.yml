@@ -1,0 +1,38 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      Raw Parquet files written by the Python pipeline (see pipeline/README.md), read
+      straight from SENTRASCOPE_DATA_DIR. One file per source per day; a placeholder
+      file with zero rows keeps each glob valid before the first run.
+    tables:
+      - name: firms
+        description: NASA FIRMS VIIRS detections inside the study-area box, by UTC day.
+        config:
+          meta:
+            external_location: "read_parquet('{{ env_var('SENTRASCOPE_DATA_DIR') }}/raw/firms/**/*.parquet', union_by_name = true, hive_partitioning = false)"
+
+      - name: firms_files
+        description: Every FIRMS file on disk, including empty ones. A file means that UTC day was fetched.
+        config:
+          meta:
+            external_location: "glob('{{ env_var('SENTRASCOPE_DATA_DIR') }}/raw/firms/*/*/*.parquet')"
+
+      - name: openaq_hours
+        description: Hourly means per sensor from OpenAQ, by UTC day.
+        config:
+          meta:
+            external_location: "read_parquet('{{ env_var('SENTRASCOPE_DATA_DIR') }}/raw/openaq/hours/**/*.parquet', union_by_name = true, hive_partitioning = false)"
+
+      - name: openaq_locations
+        description: Reference monitors in the Nagpur box and their PM sensors (latest snapshot).
+        config:
+          meta:
+            external_location: "read_parquet('{{ env_var('SENTRASCOPE_DATA_DIR') }}/raw/openaq/locations/*.parquet', union_by_name = true, hive_partitioning = false)"
+
+      - name: weather_hourly
+        description: Hourly weather at Nagpur from Open-Meteo (Asia/Kolkata time).
+        config:
+          meta:
+            external_location: "read_parquet('{{ env_var('SENTRASCOPE_DATA_DIR') }}/raw/weather/**/*.parquet', union_by_name = true, hive_partitioning = false)"

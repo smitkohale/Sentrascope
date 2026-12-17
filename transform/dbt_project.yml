@@ -1,0 +1,39 @@
+name: sentrascope
+version: "0.1.0"
+config-version: 2
+profile: sentrascope
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target"]
+
+flags:
+  send_anonymous_usage_stats: false
+
+vars:
+  # Reference point for distances and bearings: the Zero Mile marker, Nagpur.
+  nagpur_lat: 21.1458
+  nagpur_lon: 79.0882
+  max_fire_distance_km: 500
+  # A fire counts as upwind if its bearing from Nagpur is within this many degrees
+  # of the direction the day's mean wind blew from.
+  upwind_half_angle_deg: 45
+  # CPCB needs at least 16 hourly values for a valid 24-hour average.
+  min_valid_hours_air: 16
+  min_valid_hours_weather: 20
+  # This many identical hourly values in a row are treated as a stuck sensor.
+  stuck_run_hours: 6
+  # A ~2 km cell with fire detections in at least this many of the 12 calendar months is
+  # treated as a fixed industrial heat source, not a fire.
+  static_min_months: 6
+
+models:
+  sentrascope:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table

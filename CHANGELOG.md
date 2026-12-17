@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — Phase 1: a data pipeline with history
+
+### Added
+- `pipeline/`: a Python package (`sentrascope ingest | transform | export | check`) that fetches NASA FIRMS VIIRS detections within 500 km of Nagpur, hourly PM2.5 and PM10 from CPCB reference monitors via OpenAQ, and ERA5 weather from Open-Meteo, and stores one Parquet file per source per day. Re-running any date range is safe.
+- `transform/`: a dbt project on DuckDB with staging, intermediate and mart models. It applies the CPCB 16-hour rule for daily averages, flags stuck and implausible sensor readings, averages wind as a vector, flags likely industrial heat sources, counts confident fires by distance band and upwind direction, and keeps unknown days as NULL rather than zero.
+- Downwind fire counts as a placebo for the upwind counts, plus daily cloud cover and boundary-layer height as controls for the Phase 2 analysis.
+- Tests: Python unit tests, an end-to-end test (generated API responses through ingest, dbt and export, checked against hand-worked numbers), dbt data tests on every model, and dbt unit tests for the trickiest logic.
+- `live-check.yml`: runs the whole pipeline against the real APIs every Monday and on pipeline pull requests, without saving anything. `sentrascope summary` posts a table of each run to its Actions page.
+- GitHub Actions: `ci.yml` typechecks and builds the web app and lints and tests the pipeline on every pull request; `pipeline.yml` runs the pipeline daily and on demand for backfills, committing to a `data` branch. Exports are only updated when every dbt test passes. Actions are pinned to commit SHAs and Python dependencies to exact versions (`pipeline/constraints.txt`).
+
 ## 0.2.0 — Phase 0: real data only
 
 The goal of this release: every number on the site traces back to a named source or to code that computes it.
