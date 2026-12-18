@@ -1,0 +1,41 @@
+{
+  "generated_at": "2026-12-18T09:43:54Z",
+  "pipeline_version": "0.1.0",
+  "sources": {
+    "firms": {
+      "status": "skipped",
+      "message": "NASA_FIRMS_MAP_KEY is not set",
+      "latest_data_date": null,
+      "last_success_at": null,
+      "finished_at": "2026-12-18T09:43:44Z"
+    },
+    "openaq": {
+      "status": "skipped",
+      "message": "OPENAQ_API_KEY is not set",
+      "latest_data_date": null,
+      "last_success_at": null,
+      "finished_at": "2026-12-18T09:43:44Z"
+    },
+    "weather": {
+      "status": "ok",
+      "message": null,
+      "latest_data_date": "2026-12-17",
+      "last_success_at": "2026-12-18T09:43:45Z",
+      "finished_at": "2026-12-18T09:43:45Z"
+    }
+  },
+  "nagpur_daily": {
+    "rows": 10,
+    "first_date": "2026-12-08",
+    "last_date": "2026-12-17",
+    "days_with_pm25": 0,
+    "days_with_weather": 10,
+    "days_with_fire_counts": 0
+  },
+  "air_stations": 0,
+  "credits": [
+    "Fires: NASA FIRMS, VIIRS on NOAA-20 (NASA ESDIS).",
+    "Air quality: CPCB continuous monitoring stations, via OpenAQ.",
+    "Weather: Open-Meteo historical weather API (ERA5, Copernicus Climate Change Service), CC BY 4.0."
+  ]
+}
