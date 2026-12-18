@@ -1,0 +1,33 @@
+{
+  "sources": {
+    "firms": {
+      "finished_at": "2026-12-18T09:43:44Z",
+      "last_run": {},
+      "last_success_at": null,
+      "latest_data_date": null,
+      "message": "NASA_FIRMS_MAP_KEY is not set",
+      "status": "skipped"
+    },
+    "openaq": {
+      "finished_at": "2026-12-18T09:43:44Z",
+      "last_run": {},
+      "last_success_at": null,
+      "latest_data_date": null,
+      "message": "OPENAQ_API_KEY is not set",
+      "status": "skipped"
+    },
+    "weather": {
+      "finished_at": "2026-12-18T09:43:45Z",
+      "last_run": {
+        "end": "2026-12-17",
+        "latest_data_date": "2026-12-17",
+        "rows": 240,
+        "start": "2026-12-08"
+      },
+      "last_success_at": "2026-12-18T09:43:45Z",
+      "latest_data_date": "2026-12-17",
+      "message": null,
+      "status": "ok"
+    }
+  }
+}
