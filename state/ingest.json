@@ -1,7 +1,7 @@
 {
   "sources": {
     "firms": {
-      "finished_at": "2026-12-25T10:41:23Z",
+      "finished_at": "2026-12-26T10:09:11Z",
       "last_run": {},
       "last_success_at": null,
       "latest_data_date": null,
@@ -9,7 +9,7 @@
       "status": "skipped"
     },
     "openaq": {
-      "finished_at": "2026-12-25T10:41:23Z",
+      "finished_at": "2026-12-26T10:09:11Z",
       "last_run": {},
       "last_success_at": null,
       "latest_data_date": null,
@@ -17,15 +17,15 @@
       "status": "skipped"
     },
     "weather": {
-      "finished_at": "2026-12-25T10:41:23Z",
+      "finished_at": "2026-12-26T10:09:12Z",
       "last_run": {
-        "end": "2026-12-24",
-        "latest_data_date": "2026-12-24",
+        "end": "2026-12-25",
+        "latest_data_date": "2026-12-25",
         "rows": 240,
-        "start": "2026-12-15"
+        "start": "2026-12-16"
       },
-      "last_success_at": "2026-12-25T10:41:23Z",
-      "latest_data_date": "2026-12-24",
+      "last_success_at": "2026-12-26T10:09:12Z",
+      "latest_data_date": "2026-12-25",
       "message": null,
       "status": "ok"
     }
