@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T11:09:52Z",
+  "generated_at": "2026-12-30T10:51:44Z",
   "pipeline_version": "0.1.0",
   "sources": {
     "firms": {
@@ -7,29 +7,29 @@
       "message": "NASA_FIRMS_MAP_KEY is not set",
       "latest_data_date": null,
       "last_success_at": null,
-      "finished_at": "2026-12-29T11:09:43Z"
+      "finished_at": "2026-12-30T10:51:35Z"
     },
     "openaq": {
       "status": "skipped",
       "message": "OPENAQ_API_KEY is not set",
       "latest_data_date": null,
       "last_success_at": null,
-      "finished_at": "2026-12-29T11:09:43Z"
+      "finished_at": "2026-12-30T10:51:35Z"
     },
     "weather": {
       "status": "ok",
       "message": null,
-      "latest_data_date": "2026-12-28",
-      "last_success_at": "2026-12-29T11:09:44Z",
-      "finished_at": "2026-12-29T11:09:44Z"
+      "latest_data_date": "2026-12-29",
+      "last_success_at": "2026-12-30T10:51:36Z",
+      "finished_at": "2026-12-30T10:51:36Z"
     }
   },
   "nagpur_daily": {
-    "rows": 21,
+    "rows": 22,
     "first_date": "2026-12-08",
-    "last_date": "2026-12-28",
+    "last_date": "2026-12-29",
     "days_with_pm25": 0,
-    "days_with_weather": 21,
+    "days_with_weather": 22,
     "days_with_fire_counts": 0
   },
   "air_stations": 0,
